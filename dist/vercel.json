@@ -1,0 +1,28 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "routes": [
+    { "src": "/api/(_.*|.*\\.[cm]?js)$", "status": 404 },
+    {
+      "src": "/((?!robots\\.txt$).*)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(ChatGPT|GPTBot|OAI-SearchBot|OpenAI|Claude|Anthropic|chatgpt|gptbot|oai-searchbot|openai|claude|anthropic).*"
+        }
+      ],
+      "mitigate": { "action": "deny" }
+    },
+    {
+      "src": "/((?!robots\\.txt$).*)",
+      "has": [
+        {
+          "type": "header",
+          "key": "signature-agent",
+          "value": "\"?https://chatgpt\\.com/?\"?"
+        }
+      ],
+      "mitigate": { "action": "deny" }
+    }
+  ]
+}

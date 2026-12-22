@@ -1,0 +1,27 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "npm run build",
+  "outputDirectory": "platform/out",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "functions": {
+    "api/black-ledger/casebook.mjs": {
+      "includeFiles": "{dist/casebook.js,dist/assets/portraits.webp,dist/assets/plates.webp}"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/media/black-ledger/reader/assets/portraits.webp",
+      "destination": "/api/black-ledger/casebook?art=portraits"
+    },
+    {
+      "source": "/media/black-ledger/reader/assets/plates.webp",
+      "destination": "/api/black-ledger/casebook?art=plates"
+    },
+    {
+      "source": "/cases/:slug/discussion/:thread([a-zA-Z0-9_-]+)",
+      "destination": "/cases/:slug/discussion"
+    }
+  ]
+}

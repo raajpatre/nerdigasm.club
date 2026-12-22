@@ -1,0 +1,17 @@
+<svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol id="quill" viewBox="0 0 24 24">
+        <path d="M3 21 15.5 8.5M5.5 18.5c0-5 1.6-9.5 5-12.2C13.8 3.7 18 2.6 21.6 2.4c-.3 3-1.2 6.5-3 9.3L14 13.3l3-.1c-2.9 3.6-7.3 5.1-11.5 5.3Z"/>
+      </symbol>
+      <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+      <symbol id="ornament" viewBox="0 0 116 24">
+        <g id="scroll">
+          <path d="M57 12C42 -7 36 22 16 12c7 2 12-1 13-3C25 11 9 8 5 12 14 12 17 17 26 16 40 15 47 1 57 12Z" fill="currentColor"/>
+          <path d="M55 13C49 5 37 11 42 18c3 4 8-1 4-3M44 6c-7-9-17 3-9 3" fill="none" stroke="currentColor" stroke-width="1.1"/>
+          <path d="M54 12q-4 -3 -6 0 2 4 6 0M1 12l2-1 2 1-2 1Z" fill="currentColor"/>
+        </g>
+        <use href="#scroll" transform="translate(116 0) scale(-1 1)"/>
+        <path d="m58 3-3 9 3 9 3-9Z" fill="currentColor"/>
+      </symbol>
+    </defs>
+  </svg>

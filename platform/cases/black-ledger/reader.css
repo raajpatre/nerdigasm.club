@@ -1,0 +1,73 @@
+:root { -webkit-touch-callout: default; }
+
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.skip-casebook {
+  position: fixed;
+  top: .4rem;
+  left: .5rem;
+  z-index: 11;
+  padding: .5rem .85rem;
+  background: var(--panel);
+  transform: translateY(-150%);
+}
+
+.skip-casebook:focus { transform: none; }
+#casebook:focus { outline: none; }
+main [data-exhibit]:target { scroll-margin-top: .65rem; }
+
+.open-theory {
+  display: inline-block;
+  margin-top: .9em;
+  padding: .55em 1.1em;
+  border-radius: 4px;
+  color: var(--panel);
+  background: var(--action);
+}
+
+.open-theory:hover { background: #591614; }
+.script-notice { padding: 1rem; text-align: center; }
+.reader-loading {
+  min-height: 55vh;
+  padding: 3rem 1rem;
+  text-align: center;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: .65rem;
+}
+.reader-loading h1 { font-size: clamp(3rem, 12vw, 6.5rem); }
+.reader-loading p { font-size: 1.2rem; }
+#registry-note { max-width: 32em; }
+.reader-sync {
+  position: fixed;
+  z-index: 9;
+  bottom: .65rem;
+  right: .65rem;
+  max-width: min(23rem, calc(100vw - 1.3rem));
+  padding: .35rem .7rem;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font: 500 1rem/1.35 "EB Garamond", Georgia, serif;
+  pointer-events: none;
+}
+.reader-sync button { margin-right: .75rem; pointer-events: auto; }
+
+@media (max-width: 52rem) {
+  .type-button, #menu, #open-notes, #close-notes, #close-register { min-height: 44px; min-width: 44px; }
+  #notebook { max-height: 85dvh; }
+  #notebook textarea { height: min(34dvh, 22rem); font-size: max(1rem, calc(1.25rem * var(--size))); }
+  #register label { min-height: 44px; align-items: start; }
+  #register label input { margin-top: .24em; }
+  #exhibit-list { max-height: 48dvh; }
+}
+
+@media (max-width: 23rem) {
+  .bar { gap: .25rem; }
+  .tools { gap: .25rem; }
+  .brand .book { width: 1.5rem; }
+  #settings { max-width: calc(100vw - 1.5rem); }
+}

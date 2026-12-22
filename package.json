@@ -1,0 +1,17 @@
+{
+  "name": "rj-mysteries",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env --watch platform/dev.mjs",
+    "build": "node platform/build.mjs",
+    "db:migrate": "node --env-file-if-exists=.env platform/server/migrate.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "openid-client": "6.8.4",
+    "pg": "8.23.1"
+  }
+}

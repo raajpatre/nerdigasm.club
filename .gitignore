@@ -1,0 +1,17 @@
+# Local hosting metadata and build leftovers
+/.vercel/
+/.env*
+!/.env.example
+/node_modules/
+/platform/out/
+/.openai/
+/generated_images/
+.DS_Store
+__pycache__/
+*.pyc
+/ledger.aux
+/ledger.log
+/ledger.pdf
+/ledger.out
+/Black-Ledger.html
+/*.zip
