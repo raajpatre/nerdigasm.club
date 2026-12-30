@@ -62,7 +62,7 @@ function frame(body, { config, path, section, title, entry, unlisted = false, de
   <meta name="twitter:image" content="${escape(image)}">
   <meta name="twitter:image:alt" content="${escape(entry.cover.alt)}">` : ''}
   <link rel="icon" href="/favicon.png" type="image/png">
-  <link rel="preload" href="/static/Garamond-Regular.woff" as="font" type="font/woff" crossorigin>
+${desk ? '  <link rel="preload" href="/static/desk.webp" as="image" type="image/webp" fetchpriority="high">\n' : ''}  <link rel="preload" href="/static/Garamond-Regular.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/static/site.css">
 ${desk ? '  <link rel="stylesheet" href="/static/desk.css">\n' : ''}</head>
 <body${desk ? ' class="desk-page"' : ''}>
@@ -145,9 +145,9 @@ export function home(entries, config) {
         <div class="desk__case-note">
           <div class="desk__case-briefing" data-case-briefing>
             ${photographed ? `<figure class="desk__case-art">
-              <img class="desk__case-engraving" src="${coverPath(latest)}" alt="${escape(latest.cover.alt)}" width="${latest.cover.width}" height="${latest.cover.height}">
+              <img class="desk__case-engraving" src="${coverPath(latest)}" alt="${escape(latest.cover.alt)}" width="${latest.cover.width}" height="${latest.cover.height}" loading="lazy" decoding="async">
               <figcaption>${escape(latest.cover.caption)}</figcaption>
-              <img class="desk__case-seal" src="/media/black-ledger/reader/assets/seal.webp" alt="" width="320" height="320">
+              <img class="desk__case-seal" src="/media/black-ledger/reader/assets/seal.webp" alt="" width="320" height="320" loading="lazy" decoding="async">
             </figure>` : ''}
             <div class="desk__case-content">
               <p class="desk__case-issue">${issue(latest)} · ${escape(latest.setting)}</p>
