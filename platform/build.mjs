@@ -17,4 +17,4 @@ for (const [path, source] of assets) {
   await copyFile(source, output);
 }
 
-console.log('RJ Mysteries built ' + pages.size + ' pages in platform/out');
+console.log('Nerdigasm.club built ' + pages.size + ' pages in platform/out');

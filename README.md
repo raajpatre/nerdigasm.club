@@ -1,6 +1,6 @@
 # Black Ledger
 
-This checkout contains the RJ Mysteries platform and the legacy Black Ledger reader. Run `npm ci`, then `npm run dev`, and open
+This checkout contains the Nerdigasm.club platform and the legacy Black Ledger reader. Run `npm ci`, then `npm run dev`, and open
 [Black Ledger](http://127.0.0.1:4321/cases/black-ledger) to play on a phone-sized
 viewport or desktop. The platform serves the casebook and registry from one origin.
 See the [platform guide](platform/README.md) for the build and migration baseline.

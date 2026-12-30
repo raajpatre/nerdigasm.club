@@ -1,4 +1,4 @@
-# RJ Mysteries
+# Nerdigasm.club
 
 From the `black_ledger` checkout, run `npm run dev` for the platform at
 [127.0.0.1:4321](http://127.0.0.1:4321). Open
@@ -29,6 +29,11 @@ the regenerated casebook and prompt bank.
   format and require their original reader.
 
 ## Save continuity before a hostname change
+
+On the same origin, new guest theory drafts, sign-in handoffs, and journal
+attempts use the `nerdigasm.club:` namespace. The app can still read earlier
+entries. The Black Ledger reader continues to share its notes, report, and
+text-size keys with the original casebook.
 
 Keep the current casebook origin available until the production hostname and
 aliases are confirmed. If the platform can use that same origin, test by reopening
@@ -211,7 +216,7 @@ reconstructions and standalone edition are limited to the legacy checkout.
    delivery requires migrated Postgres for reader sessions and request limits.
 
 OpenID Client validates the Google response with PKCE, state, nonce, and signed
-ID-token checks. RJ Mysteries links Google's verified subject to an internal
+ID-token checks. Nerdigasm.club links Google's verified subject to an internal
 reader ID, requests `openid profile email`, and uses the Google name and verified
 email for the reader's private account. Discussion keeps its existing display
 name. Readers add their date of birth and bio themselves.
@@ -220,6 +225,11 @@ To enable photo uploads, set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and
 `CLOUDINARY_API_SECRET` in the server environment and restart or redeploy. The
 account API uploads an authenticated image to Cloudinary and returns a signed
 delivery URL for the profile and Gazette.
+
+Before deploying the storage rebrand, run `npm run db:migrate` to add
+`avatar_public_id`. New uploads use the `nerdigasm.club/profiles/` path. Existing
+photos keep their signed Cloudinary delivery path until the reader uploads a
+replacement. Keep those original Cloudinary assets available through the change.
 
 From the casebook or theory draft, open **Account** to sign in, choose
 **Import guest saves**, then **Continue reading** to return to the case or

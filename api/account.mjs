@@ -29,7 +29,7 @@ export async function GET(request) {
 
 export async function POST(request) {
   if (!authEnabled) return json({ error: 'Google sign-in is unavailable.' }, 503);
-  if (!sameOrigin(request)) return json({ error: 'Use the RJ Mysteries account page.' }, 403);
+  if (!sameOrigin(request)) return json({ error: 'Use the Nerdigasm.club account page.' }, 403);
   if (request.headers.get('Content-Type')?.split(';')[0] !== 'application/json') {
     return json({ error: 'Send your request as JSON.' }, 415);
   }

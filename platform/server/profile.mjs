@@ -10,23 +10,22 @@ if (avatarEnabled) cloudinary.config({
   cloud_name: CLOUDINARY_CLOUD_NAME, api_key: CLOUDINARY_API_KEY, api_secret: CLOUDINARY_API_SECRET, secure: true
 });
 
-const avatarId = id => 'rj-mysteries/profiles/' + id;
-
 function identity(id, row) {
+  const publicId = row.avatarPublicId ?? 'rj-mysteries/profiles/' + id;
   return {
     name: row.name,
     email: row.email,
     birthDate: row.birthDate,
     bio: row.bio,
     avatarEnabled,
-    photoUrl: avatarEnabled && row.version ? cloudinary.url(avatarId(id), {
+    photoUrl: avatarEnabled && row.version ? cloudinary.url(publicId, {
       type: 'authenticated', sign_url: true, version: row.version, format: 'jpg'
     }) : null
   };
 }
 
 const profileFields = 'COALESCE(google_name, display_name) AS name, email, '
-  + 'birth_date::text AS "birthDate", bio, avatar_version AS version';
+  + 'birth_date::text AS "birthDate", bio, avatar_version AS version, avatar_public_id AS "avatarPublicId"';
 
 export async function readProfile(id, withStats = false) {
   const { rows: [row] } = await pool.query('SELECT ' + profileFields + ' FROM rj_readers WHERE id = $1', [id]);
@@ -72,13 +71,16 @@ export function validAvatar(image) {
 }
 
 export async function saveAvatar(id, image) {
+  const publicId = 'nerdigasm.club/profiles/' + id;
   const result = await cloudinary.uploader.upload(image, {
-    resource_type: 'image', type: 'authenticated', public_id: avatarId(id), overwrite: true, invalidate: true,
+    resource_type: 'image', type: 'authenticated', public_id: publicId, overwrite: true, invalidate: true,
     allowed_formats: ['jpg'], transformation: { width: 512, height: 512, crop: 'limit' }, format: 'jpg', timeout: 10000
   });
   const { rows: [row] } = await pool.query(
-    'UPDATE rj_readers SET avatar_version = GREATEST(avatar_version, $2) WHERE id = $1 RETURNING ' + profileFields,
-    [id, result.version]
+    `UPDATE rj_readers SET avatar_public_id = $3,
+       avatar_version = CASE WHEN avatar_public_id = $3 THEN GREATEST(avatar_version, $2) ELSE $2 END
+     WHERE id = $1 RETURNING ` + profileFields,
+    [id, result.version, publicId]
   );
   return identity(id, row);
 }

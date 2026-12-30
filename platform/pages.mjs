@@ -1,7 +1,7 @@
 import { casePath, coverPath, issueNumber } from './catalogue.mjs';
 import { deskTheoryPath } from './routes.mjs';
 
-const site = 'RJ Mysteries';
+const site = 'Nerdigasm.club';
 const description = 'A weekly publication of handcrafted murder mysteries. Read the evidence, follow your suspicions, and make your case.';
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'
@@ -69,7 +69,7 @@ ${desk ? '  <link rel="stylesheet" href="/static/desk.css">\n' : ''}</head>
 ${desk ? `  <main id="main">${body}</main>` : `  <a class="skip-link" href="#main">Skip to content</a>
   <header class="masthead">
     <div class="wrap masthead__inner">
-      <a class="wordmark" href="/"><span class="monogram" aria-hidden="true">RJ</span><span>RJ Mysteries</span></a>
+      <a class="wordmark" href="/"><span class="monogram" aria-hidden="true">N</span><span>${site}</span></a>
       <nav aria-label="Main">
         <a href="/"${section === 'home' ? ' aria-current="page"' : ''}>Latest issue</a>
         <a href="/archive"${section === 'archive' ? ' aria-current="page"' : ''}>Archive</a>
@@ -80,7 +80,7 @@ ${desk ? `  <main id="main">${body}</main>` : `  <a class="skip-link" href="#mai
   <main id="main" class="wrap">${body}</main>
   <footer class="footer">
     <div class="wrap footer__inner">
-      <a href="/" class="footer__brand">RJ Mysteries</a>
+      <a href="/" class="footer__brand">${site}</a>
       <a href="/archive">Case archive <span aria-hidden="true">↗</span></a>
     </div>
   </footer>`}
@@ -99,8 +99,8 @@ export function home(entries, config) {
   }));
   return frame(`
     <section class="desk" data-desk aria-labelledby="desk-title">
-      <h1 class="visually-hidden" id="desk-title">RJ Mysteries · The detective’s desk</h1>
-      <span class="desk__wordmark" aria-hidden="true">RJ Mysteries</span>
+      <h1 class="visually-hidden" id="desk-title">${site} · The detective’s desk</h1>
+      <span class="desk__wordmark" aria-hidden="true">${site}</span>
       ${latest ? `<canvas class="desk__canvas" aria-hidden="true" data-cover="${coverPath(latest)}" data-title="${escape(latest.title)}" data-issue="${issue(latest)}" data-setting="${escape(latest.setting)}"${photographed ? ' data-liner="/static/black-ledger-liner.webp" data-dossier="/static/black-ledger-dossier.webp"' : ''}></canvas>
       <a class="desk__object desk__object--case${photographed ? ' desk__object--photo' : ''}" href="${casePath(latest)}" data-prop="case">
         ${photographed ? '<img src="/static/black-ledger-folder.webp" alt="" width="675" height="900">' : ''}
@@ -211,7 +211,7 @@ export function home(entries, config) {
 export function archive(entries, config) {
   return frame(`
     <header class="introduction introduction--left">
-      <p class="kicker">RJ Mysteries</p>
+      <p class="kicker">${site}</p>
       <h1>Case archive</h1>
       <p class="lede">Past cases, newest first.</p>
     </header>
@@ -431,7 +431,7 @@ export function accountPage(config) {
   return frame(`
     <section class="reading-column account-screen" data-account-screen>
       <header class="introduction introduction--left">
-        <p class="kicker">RJ Mysteries</p>
+        <p class="kicker">${site}</p>
         <h1>Your account</h1>
         <p class="lede">Resume your case, notes, and theory draft on another device.</p>
       </header>

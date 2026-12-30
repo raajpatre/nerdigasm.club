@@ -46,7 +46,7 @@ export function renderReaderShell(config) {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fff8e9">
   <meta name="robots" content="noindex, nosnippet">
-  <title>Black Ledger Casebook | RJ Mysteries</title>
+  <title>Black Ledger Casebook | Nerdigasm.club</title>
   <link rel="canonical" href="${canonical.href}">
   <link rel="icon" href="/favicon.png" type="image/png">
   <link rel="preload" as="font" type="font/woff" href="${media}assets/Garamond-Regular.woff" crossorigin>

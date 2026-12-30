@@ -12,7 +12,7 @@ try {
   for (const name of migrations) {
     await connection.query(await readFile(new URL(name, directory), 'utf8'));
   }
-  console.log('RJ Mysteries schema is ready.');
+  console.log('Nerdigasm.club schema is ready.');
 } finally {
   await connection.end();
 }

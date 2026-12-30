@@ -3,15 +3,20 @@
 const rjAccount = (() => {
   const caseId = 'case-001';
   const fields = ['theory', 'exhibit1', 'exhibit2', 'challenge'];
+  const storageKeys = (id, suffix) => ['nerdigasm.club:', 'rj-mysteries:'].map(prefix => prefix + id + ':' + suffix);
+  const readLocal = ([key, legacyKey]) => localStorage.getItem(key) ?? (legacyKey ? localStorage.getItem(legacyKey) : null);
+
   function guestStore(id) {
-    const draftPrefix = 'rj-mysteries:' + id + ':theory-v1:';
-    const prefix = id === caseId ? 'black-ledger:' : 'rj-mysteries:' + id + ':';
-    const storageKey = field => prefix + (field === 'report' ? 'report-v1' : field);
+    const theoryKeys = field => storageKeys(id, 'theory-v1:' + field);
+    function fieldKeys(field) {
+      const suffix = field === 'report' ? 'report-v1' : field;
+      return id === caseId ? ['black-ledger:' + suffix] : storageKeys(id, suffix);
+    }
     return {
       get(field) {
         try {
-          if (field === 'theory') return Object.fromEntries(fields.map(key => [key, localStorage.getItem(draftPrefix + key) ?? '']));
-          return localStorage.getItem(storageKey(field));
+          if (field === 'theory') return Object.fromEntries(fields.map(key => [key, readLocal(theoryKeys(key)) ?? '']));
+          return readLocal(fieldKeys(field));
         } catch {
           return null;
         }
@@ -19,9 +24,9 @@ const rjAccount = (() => {
       set(field, value) {
         try {
           if (field === 'theory') {
-            for (const key of fields) localStorage.setItem(draftPrefix + key, value[key]);
+            for (const key of fields) localStorage.setItem(theoryKeys(key)[0], value[key]);
           } else {
-            localStorage.setItem(storageKey(field), value);
+            localStorage.setItem(fieldKeys(field)[0], value);
           }
           return true;
         } catch {
@@ -49,10 +54,6 @@ const rjAccount = (() => {
     }
   }
 
-  function attemptPrefix(id) {
-    return 'rj-mysteries:' + id + ':attempt:';
-  }
-
   async function recordAttempt(store, attempt, id = caseId, importing = false) {
     if (store.account) {
       const { status } = await request({
@@ -61,29 +62,33 @@ const rjAccount = (() => {
       }, id);
       return status === 200;
     }
-    const key = attemptPrefix(id) + attempt.id;
-    if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify(attempt));
+    const keys = storageKeys(id, 'attempt:' + attempt.id);
+    if (readLocal(keys) === null) localStorage.setItem(keys[0], JSON.stringify(attempt));
     return true;
   }
 
   function readGuestJournal(id) {
     const store = guestStore(id);
-    const attempts = [];
+    const attempts = new Map();
     try {
-      const prefix = attemptPrefix(id);
-      for (const key of Object.keys(localStorage)) {
-        if (!key.startsWith(prefix)) continue;
-        try {
-          const attempt = JSON.parse(localStorage.getItem(key));
-          if (attempt?.id && Number.isFinite(attempt.score?.total)) attempts.push(attempt);
-        } catch {
-          // Keep reading the remaining attempts if one stored entry is damaged.
+      const keys = Object.keys(localStorage);
+      for (const prefix of storageKeys(id, 'attempt:')) {
+        for (const key of keys) {
+          if (!key.startsWith(prefix)) continue;
+          try {
+            const attempt = JSON.parse(localStorage.getItem(key));
+            if (attempt?.id && Number.isFinite(attempt.score?.total) && !attempts.has(attempt.id)) {
+              attempts.set(attempt.id, attempt);
+            }
+          } catch {
+            // Keep reading the remaining attempts if one stored entry is damaged.
+          }
         }
       }
     } catch {
       // Other guest saves are still available if attempt history cannot be read.
     }
-    return { report: store.get('report'), notes: store.get('notes'), attempts };
+    return { report: store.get('report'), notes: store.get('notes'), attempts: [...attempts.values()] };
   }
 
   async function readJournal(id) {
@@ -260,7 +265,7 @@ const rjAccount = (() => {
 
   return {
     caseId, accountHref, guestSaves, openCase, readGuestJournal, readJournal,
-    recordAttempt, request, requestProfile: () => request(undefined, undefined, false, true),
+    recordAttempt, request, storageKeys, requestProfile: () => request(undefined, undefined, false, true),
     isSolved: score => score > 95
   };
 })();

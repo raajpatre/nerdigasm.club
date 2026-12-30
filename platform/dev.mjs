@@ -84,5 +84,5 @@ createServer(async (req, res) => {
     res.writeHead(500).end();
   }
 }).listen(port, '127.0.0.1', () => {
-  console.log('RJ Mysteries on http://127.0.0.1:' + port);
+  console.log('Nerdigasm.club on http://127.0.0.1:' + port);
 });

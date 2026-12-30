@@ -19,7 +19,7 @@ test('Google account handoff, second-device saves, journal attempts, and owner i
   process.env.CLOUDINARY_API_SECRET = 'test';
   t.mock.method(cloudinary.uploader, 'upload', async (image, options) => {
     assert.equal(image, 'data:image/jpeg;base64,/9j/AA==');
-    assert.match(options.public_id, /^rj-mysteries\/profiles\/[0-9a-f-]+$/);
+    assert.match(options.public_id, /^nerdigasm\.club\/profiles\/[0-9a-f-]+$/);
     assert.equal(options.type, 'authenticated');
     return { version: 12345 };
   });
@@ -113,7 +113,11 @@ test('Google account handoff, second-device saves, journal attempts, and owner i
   });
   const profileEdit = { action: 'profile', accountId: account.id, birthDate: '1992-02-29', bio: 'Private bio.' };
   assert.equal((await post({ ...profileEdit, birthDate: '1993-02-29' }, firstDevice)).status, 422);
+  await pool.query('UPDATE rj_readers SET avatar_version = 23456 WHERE id = $1', [account.id]);
+  const legacyPhoto = (await profile(firstDevice)).photoUrl;
+  assert.ok(new URL(legacyPhoto).pathname.endsWith('/v23456/rj-mysteries/profiles/' + account.id + '.jpg'));
   assert.equal((await post(profileEdit, firstDevice)).status, 200);
+  assert.equal((await profile(firstDevice)).photoUrl, legacyPhoto);
   const avatarEdit = { action: 'avatar', accountId: account.id, image: 'data:image/jpeg;base64,/9j/AA==' };
   assert.equal((await post({ ...avatarEdit, image: 'https://example.test/photo.jpg' }, firstDevice)).status, 422);
   assert.equal((await post(avatarEdit, firstDevice)).status, 200);
@@ -136,6 +140,7 @@ test('Google account handoff, second-device saves, journal attempts, and owner i
   assert.equal(restoredProfile.bio, 'Private bio.');
   assert.equal(restoredProfile.birthDate, '1992-02-29');
   assert.match(restoredProfile.photoUrl, /^https:\/\/res\.cloudinary\.com\/rj-test-cloud\/image\/authenticated\/s--/);
+  assert.ok(new URL(restoredProfile.photoUrl).pathname.endsWith('/v12345/nerdigasm.club/profiles/' + account.id + '.jpg'));
   assert.equal(restored.saves.notes.value, 'Private notes.');
   const change = { action: 'save', ...identity, field: 'notes', value: 'Saved on device two', revision: 1 };
   assert.equal((await post(change, secondDevice)).status, 200);

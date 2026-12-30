@@ -74,7 +74,7 @@ export async function POST(request) {
   const blocked = rejectDeclaredBot(request);
   if (blocked) return blocked;
   if (!authEnabled) return unavailable();
-  if (!sameOrigin(request)) return fail('Use the RJ Mysteries discussion page.', 403);
+  if (!sameOrigin(request)) return fail('Use the Nerdigasm.club discussion page.', 403);
   if (request.headers.get('Content-Type')?.split(';')[0] !== 'application/json') {
     return fail('Send the discussion request as JSON.', 415);
   }

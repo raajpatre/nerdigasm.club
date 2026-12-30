@@ -1,14 +1,14 @@
 import { deskDiscussionUrl, isThreadId } from './routes.js';
 import { discussionRequest, postContent } from './theories.js';
 
-const handoffKey = caseId => 'rj-mysteries:' + caseId + ':theory-sign-in';
+const handoffKeys = caseId => rjAccount.storageKeys(caseId, 'theory-sign-in');
 
 async function openDraft(editor) {
   const draft = editor.querySelector('[data-draft]');
   const store = await rjAccount.openCase(draft.dataset.draft);
   const fields = [...draft.querySelectorAll('[data-field]')];
   const status = draft.querySelector('[role="status"]');
-  const key = field => 'rj-mysteries:' + draft.dataset.draft + ':theory-v1:' + field.dataset.field;
+  const keys = field => rjAccount.storageKeys(draft.dataset.draft, 'theory-v1:' + field.dataset.field);
 
   function restore(field) {
     field.value = store.get('theory')?.[field.dataset.field] ?? '';
@@ -19,9 +19,10 @@ async function openDraft(editor) {
   if (store.account && restoreButton) {
     let previousDraft;
     try {
-      const handoff = handoffKey(draft.dataset.draft);
-      previousDraft = JSON.parse(sessionStorage.getItem(handoff));
-      sessionStorage.removeItem(handoff);
+      const [key, legacyKey] = handoffKeys(draft.dataset.draft);
+      previousDraft = JSON.parse(sessionStorage.getItem(key) ?? sessionStorage.getItem(legacyKey));
+      sessionStorage.removeItem(key);
+      sessionStorage.removeItem(legacyKey);
     } catch {
       // The guest copy is still available through the account's import controls.
     }
@@ -56,7 +57,7 @@ async function openDraft(editor) {
 
   if (!store.account) {
     window.addEventListener('storage', event => {
-      const field = fields.find(field => key(field) === event.key);
+      const field = fields.find(field => keys(field).includes(event.key));
       if (field && document.activeElement !== field) restore(field);
     });
   }
@@ -119,7 +120,7 @@ async function setupPublishing(editor, store) {
   signIn.addEventListener('click', () => {
     if (!returnPath || !snapshot) return;
     try {
-      sessionStorage.setItem(handoffKey(caseId), JSON.stringify(snapshot));
+      sessionStorage.setItem(handoffKeys(caseId)[0], JSON.stringify(snapshot));
     } catch {
       // Signing in still works when browser session storage is unavailable.
     }
