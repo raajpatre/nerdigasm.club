@@ -1,10 +1,28 @@
 import { createHash } from 'node:crypto';
 import examineCase from '../../../dist/api/_inquiry.js';
 import caseFile from '../../../dist/api/_questions.js';
+import { grade } from '../../../dist/api/_grading.mjs';
 import { protectedJson } from '../../server/traffic.mjs';
 
+function fingerprint(text) {
+  return createHash('sha256').update(text).digest('hex');
+}
+
 export function validateRecord(record) {
-  return examineCase(caseFile, record, text => createHash('sha256').update(text).digest('hex'));
+  return examineCase(caseFile, record, fingerprint);
+}
+
+export function gradeAttempt(record, result = validateRecord(record)) {
+  if (result.error || result.index !== caseFile.prompts.length || result.question !== null) return null;
+  const entries = record.entries.map(({ answer, cites, reason, challenge, reply }) => ({
+    answer, cites, reason, reply,
+    challenge: { exhibit: challenge.exhibit, prompt: challenge.prompt, receipt: challenge.receipt }
+  }));
+  return {
+    id: fingerprint(JSON.stringify([record.number, entries.map(entry => [entry.challenge.receipt, entry.reply])])),
+    score: grade(entries),
+    report: { number: record.number, entries }
+  };
 }
 
 export async function consultRegistry(request) {
@@ -24,5 +42,7 @@ export async function consultRegistry(request) {
 
   // Keep the legacy receipt format so an existing hosted report can reopen.
   const result = validateRecord(record);
+  const attempt = gradeAttempt(record, result);
+  if (attempt) Object.assign(result, { attemptId: attempt.id, score: attempt.score });
   return respond(result, result.error ? 422 : 200);
 }

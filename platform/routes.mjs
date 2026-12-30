@@ -1,5 +1,13 @@
+export const deskAccountPath = '/#desk-account';
+export const deskTheoryPath = '/#desk-theory';
+export const deskDiscussionPath = '/#desk-discussion';
+
 export function isThreadId(id) {
   return typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id);
+}
+
+export function deskDiscussionUrl(thread) {
+  return isThreadId(thread) ? deskDiscussionPath + '-' + thread : deskDiscussionPath;
 }
 
 export function safeReturnPath(value, origin) {

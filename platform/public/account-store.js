@@ -32,20 +32,71 @@ const rjAccount = (() => {
     };
   }
 
-  async function request(data, id = caseId) {
+  async function request(data, id = caseId, journal = false, profile = false) {
     const options = data ? {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
     } : {};
     const controller = new AbortController();
-    const deadline = setTimeout(() => controller.abort(), 8000);
+    const deadline = setTimeout(() => controller.abort(), data?.action === 'avatar' ? 15000 : 8000);
     try {
-      const response = await fetch('/api/account?case=' + encodeURIComponent(id), {
+      const query = profile ? 'profile=full' : 'case=' + encodeURIComponent(id) + (journal ? '&journal=1' : '');
+      const response = await fetch('/api/account?' + query, {
         ...options, cache: 'no-store', signal: controller.signal
       });
       return { status: response.status, body: await response.json() };
     } finally {
       clearTimeout(deadline);
     }
+  }
+
+  function attemptPrefix(id) {
+    return 'rj-mysteries:' + id + ':attempt:';
+  }
+
+  async function recordAttempt(store, attempt, id = caseId, importing = false) {
+    if (store.account) {
+      const { status } = await request({
+        action: 'record-attempt', accountId: store.account.id, caseId: id, report: attempt.report, notes: attempt.notes,
+        filedAt: importing ? attempt.filedAt : undefined
+      }, id);
+      return status === 200;
+    }
+    const key = attemptPrefix(id) + attempt.id;
+    if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify(attempt));
+    return true;
+  }
+
+  function readGuestJournal(id) {
+    const store = guestStore(id);
+    const attempts = [];
+    try {
+      const prefix = attemptPrefix(id);
+      for (const key of Object.keys(localStorage)) {
+        if (!key.startsWith(prefix)) continue;
+        try {
+          const attempt = JSON.parse(localStorage.getItem(key));
+          if (attempt?.id && Number.isFinite(attempt.score?.total)) attempts.push(attempt);
+        } catch {
+          // Keep reading the remaining attempts if one stored entry is damaged.
+        }
+      }
+    } catch {
+      // Other guest saves are still available if attempt history cannot be read.
+    }
+    return { report: store.get('report'), notes: store.get('notes'), attempts };
+  }
+
+  async function readJournal(id) {
+    try {
+      const { status, body } = await request(undefined, id, true);
+      if (status === 200) {
+        if (!body.account) return readGuestJournal(id);
+        return { report: body.saves.report?.value, notes: body.saves.notes?.value, attempts: body.attempts ?? [] };
+      }
+    } catch {
+      // Guest records remain readable when the account service is unavailable.
+    }
+    return { ...readGuestJournal(id), accountUnavailable: true };
   }
 
   function guestSaves() {
@@ -176,7 +227,7 @@ const rjAccount = (() => {
   async function openCase(id = caseId) {
     const guest = guestStore(id);
     const link = document.querySelector('[data-account-link]');
-    const accountPage = () => accountHref(location.pathname + location.search + location.hash);
+    const accountPage = () => accountHref(link?.dataset.accountReturn ?? (location.pathname + location.search + location.hash));
     if (link) {
       const updateLink = () => { link.href = accountPage(); };
       updateLink();
@@ -207,5 +258,9 @@ const rjAccount = (() => {
     return store;
   }
 
-  return { caseId, accountHref, guestSaves, openCase, request };
+  return {
+    caseId, accountHref, guestSaves, openCase, readGuestJournal, readJournal,
+    recordAttempt, request, requestProfile: () => request(undefined, undefined, false, true),
+    isSolved: score => score > 95
+  };
 })();

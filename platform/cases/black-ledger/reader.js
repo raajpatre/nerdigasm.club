@@ -111,36 +111,83 @@ async function openReader(readerNumber) {
     }
   }
 
-  function completeReport({ question, justSealed, saved }) {
-    const intro = document.createElement('p');
-    intro.textContent = 'All five statements are available to review in your private report.';
-    if (justSealed && !saved) intro.textContent = 'All five statements are sealed. Keep this page open to retain the report.';
-    const next = document.createElement('a');
-    next.className = 'open-theory';
-    next.href = '/cases/black-ledger/theory';
-    next.textContent = 'Open theory draft';
-    if (store.account) {
-      next.addEventListener('click', async event => {
+  function completeReport({ page, question, archive, record }) {
+    const score = document.createElement('p');
+    score.className = 'journal-result';
+    score.textContent = page.score.total + '% match with the author’s solution';
+    archive.querySelectorAll('details > summary').forEach((summary, index) => {
+      const marks = document.createElement('span');
+      marks.textContent = page.score.questions[index] + ' / 20';
+      summary.append(marks);
+    });
+    const status = document.createElement('p');
+    status.setAttribute('role', 'status');
+    let journalSave;
+    const actions = document.createElement('div');
+    actions.className = 'journal-result-actions';
+    for (const [href, label] of [['/#journal', 'My Journal'], ['/cases/black-ledger/theory', 'Open theory draft']]) {
+      const link = document.createElement('a');
+      link.className = 'open-theory';
+      link.href = href;
+      link.textContent = label;
+      if (store.account) link.addEventListener('click', async event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        if (await store.flush()) location.assign(next.href);
+        await journalSave;
+        if (await store.flush()) location.assign(link.href);
       });
+      actions.append(link);
     }
-    question.append(intro, next);
-    if (justSealed && saved) {
-      store.flush().then(synced => {
-        if (synced) location.assign(next.href);
-        else next.focus();
-      });
-      return true;
+
+    const retryJournal = document.createElement('button');
+    retryJournal.type = 'button';
+    retryJournal.className = 'ink-link';
+    retryJournal.textContent = 'Retry journal save';
+    const replay = document.createElement('button');
+    replay.type = 'button';
+    replay.className = 'ink-link';
+    replay.textContent = 'Start another attempt';
+    replay.disabled = true;
+    const completedReport = load('report-v1');
+    const attempt = { id: page.attemptId, score: page.score, report: record, notes: notes.value, filedAt: new Date().toISOString() };
+
+    async function saveAttempt() {
+      retryJournal.hidden = true;
+      status.textContent = 'Adding this attempt to My Journal…';
+      const recorded = await rjAccount.recordAttempt(store, attempt).catch(() => false);
+      status.textContent = recorded ? 'Attempt saved in My Journal.' : 'Could not save this attempt to My Journal.';
+      retryJournal.hidden = recorded;
+      replay.disabled = !recorded;
     }
+
+    retryJournal.addEventListener('click', () => { journalSave = saveAttempt(); });
+    replay.addEventListener('click', async () => {
+      if (load('report-v1') !== completedReport && load('report-v1') !== '') {
+        status.textContent = 'This report changed. Reload to open the latest copy.';
+        return;
+      }
+      if (!confirm('Start another attempt? Your completed report and notes will stay in My Journal.')) return;
+      replay.disabled = true;
+      if (save('report-v1', '') && await store.flush()) {
+        history.replaceState(history.state, '', '#questions');
+        location.reload();
+      } else {
+        status.textContent = 'Could not start another attempt. Try again after checking your saves.';
+        replay.disabled = false;
+      }
+    });
+    actions.append(replay, retryJournal);
+    question.append(score, status, actions);
+    journalSave = saveAttempt();
   }
 
   startInvestigation(load, save, {
     consultRegistry,
     complete: completeReport,
     readerNumber,
+    newReportNumber: null,
     savedMessage: store.account ? 'This report is private to your account.' : undefined,
-    finalAction: 'Seal report and open theory draft'
+    finalAction: 'Seal report and see score'
   });
 }
 

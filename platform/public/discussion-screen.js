@@ -1,14 +1,12 @@
 import { isThreadId } from './routes.js';
 import { actionButton, citationLinks, discussionRequest, element, postContent } from './theories.js';
 
-const discussion = document.querySelector('[data-discussion]');
-if (discussion) {
+export function setupDiscussion(discussion, { onThreadChange } = {}) {
   const find = name => discussion.querySelector('[data-' + name + ']');
   const path = discussion.dataset.casePath;
   const base = path + '/discussion';
-  const pathname = location.pathname.replace(/\/$/, '');
-  const thread = pathname === base ? null : pathname.slice(base.length + 1);
   const gate = find('spoiler-gate');
+  const draftLink = gate.querySelector('a');
   const status = find('discussion-status');
   const all = find('all-theories');
   const posts = find('theories');
@@ -27,17 +25,15 @@ if (discussion) {
   const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
   const caseId = discussion.dataset.discussion;
   let after;
-  let sort = thread ? 'new' : 'top';
+  let thread;
+  let sort;
   let viewer;
   let ownThread;
   let reportTarget;
   let requestId;
   let loading = false;
   let writing = false;
-
-  if (isThreadId(thread)) gate.querySelector('a').href = path + '/theory?thread=' + thread;
-  if (thread) more.textContent = 'Load more replies';
-  toolbar.querySelector('[role="group"]').setAttribute('aria-label', thread ? 'Sort replies' : 'Sort theories');
+  let view = 0;
 
   async function change(control, feedback, data) {
     if (writing) {
@@ -47,15 +43,17 @@ if (discussion) {
     if (!viewer) return null;
     writing = control.disabled = true;
     feedback.textContent = '';
+    const currentView = view;
     try {
       const result = await discussionRequest({}, { ...data, caseId, accountId: viewer.accountId });
+      if (view !== currentView) return null;
       if (result.status !== 200 && result.status !== 201) {
         feedback.textContent = result.body.error ?? 'That action could not be completed.';
         return null;
       }
       return result.body;
     } catch {
-      feedback.textContent = 'Could not confirm the action. Try again.';
+      if (view === currentView) feedback.textContent = 'Could not confirm the action. Try again.';
       return null;
     } finally {
       writing = control.disabled = false;
@@ -125,6 +123,7 @@ if (discussion) {
     if (!isReply && !thread) {
       const link = element('a', post.author);
       link.href = base + '/' + post.id;
+      link.dataset.threadLink = post.id;
       heading.replaceChildren(link);
     }
     const time = element('time', date.format(new Date(post.publishedAt)));
@@ -146,6 +145,7 @@ if (discussion) {
         const link = element('a', 'Open thread');
         link.className = 'thread-link';
         link.href = base + '/' + post.id;
+        link.dataset.threadLink = post.id;
         article.append(link);
       }
     }
@@ -167,11 +167,13 @@ if (discussion) {
     loading = more.disabled = true;
     sortButtons.forEach(button => { button.disabled = true; });
     status.textContent = 'Checking discussion access…';
+    const currentView = view;
     try {
       const query = { case: caseId, sort };
       if (thread) query.thread = thread;
       if (append && after) query.after = after;
       const result = await discussionRequest(query);
+      if (view !== currentView) return;
       if (result.status === 401 || result.status === 403) {
         clearPosts();
         status.textContent = '';
@@ -184,7 +186,10 @@ if (discussion) {
         status.textContent = 'This theory thread could not be found.';
         return;
       }
-      if (result.status !== 200) throw new Error('Discussion unavailable');
+      if (result.status !== 200) {
+        status.textContent = result.body.error ?? 'Could not load discussion. Refresh to try again.';
+        return;
+      }
 
       const body = result.body;
       ownThread = body.ownThread;
@@ -211,11 +216,32 @@ if (discussion) {
       more.hidden = !after;
       status.textContent = posts.childElementCount ? '' : thread ? 'No replies yet.' : 'No visible theories yet.';
     } catch {
-      status.textContent = 'Could not load discussion. Refresh to try again.';
+      if (view === currentView) status.textContent = 'Could not load discussion. Refresh to try again.';
     } finally {
-      loading = more.disabled = false;
-      sortButtons.forEach(button => { button.disabled = false; });
+      if (view === currentView) {
+        loading = more.disabled = false;
+        sortButtons.forEach(button => { button.disabled = false; });
+      }
     }
+  }
+
+  function showThread(nextThread) {
+    const hadAccess = Boolean(viewer);
+    view++;
+    loading = false;
+    clearPosts();
+    if (hadAccess) gate.hidden = true;
+    if (thread !== nextThread) {
+      thread = nextThread;
+      after = requestId = null;
+      sort = thread ? 'new' : 'top';
+      replyForm.reset();
+      replyStatus.textContent = '';
+      draftLink.href = path + '/theory' + (isThreadId(thread) ? '?thread=' + thread : '');
+      more.textContent = thread ? 'Load more replies' : 'Load more theories';
+      toolbar.querySelector('[role="group"]').setAttribute('aria-label', thread ? 'Sort replies' : 'Sort theories');
+    }
+    return load();
   }
 
   replyForm.addEventListener('submit', async event => {
@@ -265,11 +291,29 @@ if (discussion) {
     load();
   });
   more.addEventListener('click', () => load(true));
+  if (onThreadChange) {
+    discussion.addEventListener('click', event => {
+      const link = event.target.closest('[data-thread-link], [data-all-theories]');
+      if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      onThreadChange(link.dataset.threadLink ?? null);
+    });
+  }
   window.addEventListener('pagehide', event => {
-    if (event.persisted) clearPosts();
+    if (!event.persisted) return;
+    view++;
+    loading = false;
+    clearPosts();
   });
   window.addEventListener('pageshow', event => {
-    if (event.persisted) load();
+    if (event.persisted && !discussion.closest('[hidden]')) load();
   });
-  load();
+  return showThread;
+}
+
+const standalone = document.querySelector('[data-discussion]:not([data-desk-discussion])');
+if (standalone) {
+  const base = standalone.dataset.casePath + '/discussion';
+  const path = location.pathname.replace(/\/$/, '');
+  setupDiscussion(standalone)(path === base ? null : path.slice(base.length + 1));
 }

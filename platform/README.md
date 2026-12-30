@@ -3,7 +3,7 @@
 From the `black_ledger` checkout, run `npm run dev` for the platform at
 [127.0.0.1:4321](http://127.0.0.1:4321). Open
 [Black Ledger](http://127.0.0.1:4321/cases/black-ledger) and choose **Start case**.
-`npm run build` writes the public pages and casebook assets to `platform/out`.
+`npm run build` writes the public pages and selected reader assets to `platform/out`.
 `npm test` checks the legacy editions and the platform reader and registry.
 Install dependencies with `npm ci` and use a current Node 22 or later. Install Pandoc to regenerate the manuscript
 artifacts with `python3 build.py`. Restart the local platform afterwards to load
@@ -16,7 +16,7 @@ the regenerated casebook and prompt bank.
   Node 24.8.0. The loopback casebook returned HTTP 200, and the legacy registry
   returned HTTP 422 for an empty report. The suite exercises the full
   five-stage report and its private grading.
-- The legacy README identifies `dist` as the Vercel root. In that layout, the
+- The legacy Vercel layout uses `dist` as its project root. In that layout, the
   casebook is served at `/`, its generated reader at `/casebook.js`, and the
   registry handles `POST /api/investigation`. The checked-in `dist/vercel.json`
   declares request filters. The connected Vercel team did not list the
@@ -46,8 +46,11 @@ so private notes stay out of URLs and server logs. Verify on each old public ali
 Register a case module in [catalogue.mjs](catalogue.mjs). Use a permanent ID and
 slug, one issue number, an author credit, a UTC publication date, a spoiler-free
 teaser, and issue artwork. The homepage features the newest published entry.
-The archive shows all published entries in reverse publication order. The
-build emits neither a page nor artwork for a future-dated entry.
+The archive shows earlier published entries in reverse publication order.
+The catalogue excludes future-dated entries from page generation and from
+copying their registered reader assets, cover, and share artwork. The build also
+copies a fixed list of shared assets, including Black Ledger desk imagery.
+Check that list when preparing unpublished case artwork.
 
 Case 001 lives at `/cases/black-ledger`. The author credit and provisional
 publication date are taken from the legacy repository history. The cover and
@@ -59,15 +62,27 @@ the evidence through `POST /api/black-ledger/casebook` when a reader arrives.
 
 The Black Ledger registry at `POST /api/black-ledger/investigation` validates
 each submitted statement and follow-up. It returns the current prompt and
-releases Question Five and its final clue after four sealed statements. It
-validates progress without storing a separate server copy of the report.
+releases Question Five and its final clue after four sealed statements. The
+fifth follow-up reply seals the report. The server then grades it against
+the author’s solution using the original Black Ledger rubric.
 Guests keep notebook entries and unfiled responses in their browser. Signed-in
 readers save them under their own account.
 
-Sealing the fifth response opens the theory draft after saving the report.
+Sealing the fifth response shows the score, with links to My Journal and the
+theory draft.
 Readers can review their sealed report and choose individual findings and
 exhibits to add to the draft. The draft stays under the case ID and is private
 to the browser or signed-in account.
+
+My Journal keeps graded attempts with the report and a notebook snapshot. New
+attempts capture notes at filing time. An older saved report without a separate
+attempt can appear with the currently saved notes and no filing date. The case
+list shows the highest score. A result above 95%
+marks the case Solved, including after lower-scoring replays. Guests keep
+attempts in the current browser and can import them with their other guest saves.
+Run `npm run db:migrate` before enabling signed-in journal saves. The report
+validator and journal grading currently support Black Ledger. A new case that
+uses these features needs its own validation and grading integration.
 
 ## Publishing and discussion
 
@@ -124,8 +139,8 @@ For Black Ledger, the moderation queue is at `/cases/black-ledger/moderation`.
 
 ### Evidence delivery and traffic controls
 
-**Start case** opens the evidence and creates a seven-day anonymous reader
-session. The browser receives an HTTP-only cookie, and the evidence displays
+**Start case** opens the evidence and starts or resumes a seven-day anonymous
+reader session. The browser receives an HTTP-only cookie for a new session, and the evidence displays
 the session’s anonymous case number. The cookie is separate from sign-in, and
 existing case notes and reports keep their original storage keys. The public
 build contains the reader shell, spoiler-free cover, and reader styling.
@@ -168,8 +183,8 @@ The repository-root [Vercel configuration](../vercel.json) publishes
 `platform/out`. The same app serves the registry through a
 [Node.js Vercel Function](https://vercel.com/docs/functions/runtimes/node-js).
 The build copies an explicit set of casebook and shell assets. The prompt bank
-and follow-up rules are bundled server-side. The grading module, reconstructions,
-and standalone edition are limited to the legacy checkout.
+and follow-up rules and the grading module are bundled server-side. The
+reconstructions and standalone edition are limited to the legacy checkout.
 
 | Environment | Configuration |
 | --- | --- |
@@ -177,7 +192,7 @@ and standalone edition are limited to the legacy checkout.
 | Preview | Use Vercel Deployment Protection on the preview environment. Preview builds carry `noindex`. |
 | Production | Set `SITE_ORIGIN` to the public HTTPS origin for canonical and share links. Confirm the running legacy project before changing its Vercel root or redirecting aliases. |
 
-## Google sign-in and account saves
+## Google sign-in, profiles, and account saves
 
 1. Copy `.env.example` to `.env` locally. Set `DATABASE_URL` to the Postgres
    connection string. On Neon, use the pooled connection for runtime and set
@@ -191,13 +206,20 @@ and standalone edition are limited to the legacy checkout.
    and stable preview hostname as needed. Supply `GOOGLE_CLIENT_ID` and
    `GOOGLE_CLIENT_SECRET` through local or Vercel environment configuration.
 4. Set `AUTH_ORIGIN` to the matching origin in each environment and restart or
-   redeploy. Open the app at that origin when signing in. Guest play works
-   without the database and Google credentials configured.
+   redeploy. Open the app at that origin when signing in. Loopback guest play
+   works without Postgres or Google credentials. On Vercel, guest evidence
+   delivery requires migrated Postgres for reader sessions and request limits.
 
 OpenID Client validates the Google response with PKCE, state, nonce, and signed
 ID-token checks. RJ Mysteries links Google's verified subject to an internal
-reader ID and assigns a display name. The application requests only the `openid`
-scope and stores no Google email or provider token.
+reader ID, requests `openid profile email`, and uses the Google name and verified
+email for the reader's private account. Discussion keeps its existing display
+name. Readers add their date of birth and bio themselves.
+
+To enable photo uploads, set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and
+`CLOUDINARY_API_SECRET` in the server environment and restart or redeploy. The
+account API uploads an authenticated image to Cloudinary and returns a signed
+delivery URL for the profile and Gazette.
 
 From the casebook or theory draft, open **Account** to sign in, choose
 **Import guest saves**, then **Continue reading** to return to the case or
@@ -214,13 +236,15 @@ then sign in, paste it into the same panel, and choose **Import pasted saves**.
 The transfer text contains private work. The page link only contains the
 return destination.
 
-The integration tests use local Postgres to verify Google callback handoff,
-account saves, concurrent publication, and access to each case’s discussion. Run them with
-`RJ_TEST_DATABASE_URL=<isolated-postgres-url> npm test` after migrating that
-database. A live end-to-end Google check requires the configured OAuth client.
+The integration tests use Postgres to verify account saves, concurrent
+publication, and case-scoped discussion access. The callback test uses a mock
+Google provider. To include these tests, set `RJ_TEST_DATABASE_URL` to a migrated,
+isolated Postgres database and run `npm test` from `black_ledger/`. A live
+end-to-end Google check requires the configured OAuth client.
 
 [Vercel project configuration](https://vercel.com/docs/project-configuration)
 · [Deployment Protection](https://vercel.com/docs/deployment-protection)
 · [Neon on Vercel](https://neon.com/docs/guides/vercel-managed-integration)
 · [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect)
 · [OpenID Client](https://github.com/panva/openid-client)
+· [Cloudinary server-side uploads](https://cloudinary.com/documentation/node_image_and_video_upload)
