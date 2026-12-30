@@ -10,6 +10,7 @@ const status = dialog.querySelector('[data-journal-status]');
 const back = dialog.querySelector('[data-journal-back]');
 const close = dialog.querySelector('.journal-close button');
 const narrow = matchMedia('(max-width: 42rem)');
+const phone = matchMedia('(max-width: 36rem)');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const catalogue = JSON.parse(dialog.dataset.cases);
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
@@ -17,6 +18,7 @@ let selected;
 let opening = 0;
 let movingCover;
 let animations = [];
+let coverNeedsLayout = false;
 let closing = false;
 let resumeTransition = false;
 let resumeZoom;
@@ -82,7 +84,7 @@ function renderEntry(caseRecord, button, reveal = false) {
 }
 
 async function resumeInvestigation(event, heading) {
-  if (motion.matches || event.defaultPrevented || event.button !== 0
+  if (phone.matches || motion.matches || event.defaultPrevented || event.button !== 0
       || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
   if (closing || resumeTransition) return;
@@ -179,14 +181,27 @@ function liftCover(origin, width, height) {
   }, () => {});
 }
 
+function clearCoverAnimation() {
+  for (const animation of animations) animation.cancel();
+  animations = [];
+  movingCover?.remove();
+  movingCover = undefined;
+  coverNeedsLayout = false;
+}
+
 function closeJournal() {
   if (!dialog.open || closing) return;
   closing = true;
   resumeZoom?.cancel();
   resumeZoom = undefined;
-  if (motion.matches || !animations.length) {
+  if (phone.matches || motion.matches || !animations.length) {
     dialog.close();
     return;
+  }
+  if (coverNeedsLayout) {
+    clearCoverAnimation();
+    liftCover(cover.getBoundingClientRect(), cover.offsetWidth, cover.offsetHeight);
+    for (const animation of animations) animation.finish();
   }
   movingCover.hidden = false;
   for (const animation of animations) animation.reverse();
@@ -207,7 +222,7 @@ async function showJournal() {
   title.tabIndex = -1;
   title.autofocus = true;
   dialog.showModal();
-  if (!motion.matches && width && height) liftCover(origin, width, height);
+  if (!phone.matches && !motion.matches && width && height) liftCover(origin, width, height);
   const cases = await Promise.all(catalogue.map(async info => summarize(info, await rjAccount.readJournal(info.id))));
   if (openingId !== opening || !dialog.open) return;
   const recorded = cases.filter(item => item.started);
@@ -240,13 +255,21 @@ dialog.addEventListener('close', () => {
   opening++;
   resumeZoom?.cancel();
   resumeZoom = undefined;
-  for (const animation of animations) animation.cancel();
-  animations = [];
-  movingCover?.remove();
-  movingCover = undefined;
+  clearCoverAnimation();
   closing = false;
   if (location.hash === '#journal') history.replaceState(history.state, '', location.pathname + location.search);
   cover.focus();
+});
+window.addEventListener('resize', () => {
+  if (!dialog.open || !animations.length) return;
+  if (closing) {
+    dialog.close();
+    return;
+  }
+  coverNeedsLayout = true;
+  if (!movingCover.hidden) {
+    for (const animation of animations) animation.finish();
+  }
 });
 window.addEventListener('pagehide', () => {
   resumeZoom?.cancel();

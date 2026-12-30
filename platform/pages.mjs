@@ -100,16 +100,17 @@ export function home(entries, config) {
   return frame(`
     <section class="desk" data-desk aria-labelledby="desk-title">
       <h1 class="visually-hidden" id="desk-title">RJ Mysteries · The detective’s desk</h1>
+      <span class="desk__wordmark" aria-hidden="true">RJ Mysteries</span>
       ${latest ? `<canvas class="desk__canvas" aria-hidden="true" data-cover="${coverPath(latest)}" data-title="${escape(latest.title)}" data-issue="${issue(latest)}" data-setting="${escape(latest.setting)}"${photographed ? ' data-liner="/static/black-ledger-liner.webp" data-dossier="/static/black-ledger-dossier.webp"' : ''}></canvas>
       <a class="desk__object desk__object--case${photographed ? ' desk__object--photo' : ''}" href="${casePath(latest)}" data-prop="case">
-        ${photographed ? '<img src="/static/black-ledger-folder.webp" alt="">' : ''}
+        ${photographed ? '<img src="/static/black-ledger-folder.webp" alt="" width="675" height="900">' : ''}
         <span><small>Latest case · ${issue(latest)}</small>${escape(latest.title)}</span>
       </a>` : '<p class="desk__slip">The first case is coming soon.</p>'}
       <a class="desk__object desk__object--archive" href="/archive" data-prop="archive">
         <img src="/static/archive-ledger.webp" alt="" width="675" height="900">
         <span>Case archive</span>
       </a>
-      <a class="desk__object desk__object--newspaper" href="/account" data-prop="newspaper" aria-label="${headline}. Open account">
+      <a class="desk__object desk__object--newspaper" href="/account" data-prop="newspaper" aria-label="Account. ${headline}">
         <span class="desk__gazette" aria-hidden="true">
           <span class="desk__gazette-masthead">${masthead}</span>
           <span class="desk__gazette-leaf">
@@ -117,6 +118,7 @@ export function home(entries, config) {
             <img src="/static/mystery-figure.webp" alt="" width="384" height="256">
           </span>
         </span>
+        <span class="desk__account-label" aria-hidden="true">Account</span>
       </a>
       <button class="desk__journal-cover" type="button" data-journal-open aria-haspopup="dialog" aria-controls="desk-journal">
         <span>My Journal</span>
@@ -151,9 +153,10 @@ export function home(entries, config) {
             </figure>` : ''}
             <div class="desk__case-content">
               <p class="desk__case-issue">${issue(latest)} · ${escape(latest.setting)}</p>
-              <h2 id="desk-case-title">${escape(latest.title)}</h2>
+              <h2 id="desk-case-title" tabindex="-1">${escape(latest.title)}</h2>
               <p class="desk__case-genre">${escape(latest.genre)}</p>
               <p>${escape(latest.teaser)}</p>
+              ${latest.reader.url ? `<div class="desk__start">${button('Start case', exhibitLink(latest.reader, latest.reader.start))}</div>` : ''}
               ${caseTools(latest, { includeEvidence: false })}
             </div>
             <div class="desk__actions">
@@ -176,7 +179,7 @@ export function home(entries, config) {
         <div class="desk__book-cover">
           <div class="desk__book-front" aria-hidden="true"></div>
           <header class="desk__book-liner desk__archive-heading">
-            <h2 id="desk-archive-title">Case archive</h2>
+            <h2 id="desk-archive-title" tabindex="-1">Case archive</h2>
           </header>
         </div>
         <div class="desk__archive-entries">
@@ -193,7 +196,7 @@ export function home(entries, config) {
         <div class="desk__news-leaf">
           <div class="desk__news-account account-screen" data-account-screen data-desk-account>
             <header class="desk__news-header">
-              <h2 id="desk-account-title">Your account</h2>
+              <h2 id="desk-account-title" tabindex="-1">Your account</h2>
               <button class="desk__return" type="button" data-close-desk>Fold newspaper</button>
             </header>
             ${accountControls({ desk: true })}
