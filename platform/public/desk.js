@@ -19,6 +19,7 @@ const newsPortrait = newspaper.querySelector('img');
 const defaultHeadline = newsHeadline.textContent;
 const defaultPortrait = newsPortrait.getAttribute('src');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
+const phone = matchMedia('(max-width: 36rem)');
 const discussionHash = deskDiscussionPath.slice(1);
 const discussionThreadPrefix = discussionHash + '-';
 const bookDuration = 1650;
@@ -29,6 +30,7 @@ let open = 'idle';
 let hovered;
 let focused;
 let scene;
+let sceneLoading = false;
 let accountReady;
 let theoryReady;
 let discussionReady;
@@ -54,7 +56,7 @@ function personalizeNewspaper(profile) {
   const portrait = profile?.photoUrl || defaultPortrait;
   if (newsHeadline.textContent === headline && newsPortrait.getAttribute('src') === portrait) return;
   newsHeadline.textContent = headline;
-  newspaper.setAttribute('aria-label', headline + '. Open account');
+  newspaper.setAttribute('aria-label', 'Account. ' + headline);
   newsCover.querySelector('[data-gazette-headline]').textContent = headline;
   const coverPhoto = newsCover.querySelector('img');
   coverPhoto.alt = profile?.photoUrl ? 'Profile photo of ' + profile.name : 'A silhouetted figure in a hat and overcoat';
@@ -197,17 +199,17 @@ function settleBook() {
     if (open === 'newspaper') {
       const panel = panels.get(open);
       panel.inert = false;
-      panel.querySelector('[data-close-desk]').focus({ preventScroll: true });
+      if (!phone.matches) panel.querySelector('[data-close-desk]').focus({ preventScroll: true });
     }
   }
 }
 
 function moveBook(target) {
-  layoutBook();
+  if (!phone.matches) layoutBook();
   bookTarget = target;
   panels.get(open).inert = target === 0 || open === 'newspaper';
   props.get(open).setAttribute('aria-expanded', String(target === 1));
-  if (motion.matches || (bookProgress === target && bookVelocity === 0)) {
+  if (phone.matches || motion.matches || (bookProgress === target && bookVelocity === 0)) {
     settleBook();
     return;
   }
@@ -258,7 +260,13 @@ function show(folder) {
   }
   if (canAnimate(folder)) {
     moveBook(1);
-    if (folder === 'archive') panels.get(folder).querySelector('[data-close-desk]').focus({ preventScroll: true });
+    const panel = panels.get(folder);
+    if (phone.matches) {
+      window.scrollTo(0, 0);
+      panel.querySelector('h2').focus({ preventScroll: true });
+    } else if (folder === 'archive') {
+      panel.querySelector('[data-close-desk]').focus({ preventScroll: true });
+    }
   } else {
     renderBook();
   }
@@ -267,7 +275,7 @@ function show(folder) {
 function returnToDesk() {
   const folder = open;
   show('idle');
-  props.get(folder).focus({ preventScroll: true });
+  props.get(folder).focus({ preventScroll: !phone.matches });
 }
 
 function close() {
@@ -322,7 +330,7 @@ async function turnCasePage(page, thread = null) {
   caseNote.inert = true;
   const animations = [];
   try {
-    if (!motion.matches) {
+    if (!phone.matches && !motion.matches) {
       const poses = [
         { transform: 'perspective(65rem) rotateY(0deg)' },
         { transform: 'perspective(65rem) rotateY(-90deg)' },
@@ -355,7 +363,7 @@ async function turnCasePage(page, thread = null) {
     if (open === 'case' && bookTarget === 1) {
       const focus = casePages.get(casePage)?.querySelector('h2')
         ?? briefing.querySelector('[data-turn-to="' + previousPage + '"]');
-      focus?.focus({ preventScroll: true });
+      focus?.focus({ preventScroll: !phone.matches });
     }
   }
 }
@@ -401,7 +409,7 @@ for (const [name, prop] of props) {
     if (open !== name) show(name);
     else if (canAnimate(name) && bookTarget === 0) moveBook(1);
     else close();
-    if (name === 'case' && open === 'case' && bookTarget === 1 && event.detail === 0) {
+    if (!phone.matches && name === 'case' && open === 'case' && bookTarget === 1 && event.detail === 0) {
       panel.querySelector('.case-tools__link').focus();
     }
   });
@@ -413,7 +421,7 @@ for (const [name, prop] of props) {
   panel.querySelector('[data-close-desk]')?.addEventListener('click', close);
   if (name === 'case') {
     panel.addEventListener('click', event => {
-      if (!turningPage && casePage === 'briefing' && !event.target.closest('a, button, .case-tools')) close();
+      if (!phone.matches && !turningPage && casePage === 'briefing' && !event.target.closest('a, button, .case-tools')) close();
     });
   }
 }
@@ -444,7 +452,9 @@ function syncDeskLocation() {
     }
     if (open !== 'case' || bookTarget === 0) show('case');
     if (!turningPage) setCasePage(page, thread);
-    if (document.activeElement === document.body) casePages.get(page).querySelector('h2').focus({ preventScroll: true });
+    if (phone.matches || document.activeElement === document.body) {
+      casePages.get(page).querySelector('h2').focus({ preventScroll: true });
+    }
   } else if (location.hash === deskAccountPath.slice(1) && open !== 'newspaper') show('newspaper');
   else if (location.hash !== deskAccountPath.slice(1) && open === 'newspaper') close();
   else if (open === 'case' && !turningPage) setCasePage('briefing');
@@ -485,6 +495,8 @@ async function loadPhoto(url, image = new Image()) {
 }
 
 async function loadScene() {
+  if (!canvas || phone.matches || scene || sceneLoading) return;
+  sceneLoading = true;
   try {
     const { createDeskScene } = await import('./desk-scene.js');
     const folder = props.get('case').querySelector('img');
@@ -495,6 +507,7 @@ async function loadScene() {
       loadPhoto(undefined, props.get('archive').querySelector('img')),
       document.fonts.load('32px "EB Garamond"')
     ]);
+    if (phone.matches) return;
     if (cover) props.get('case').classList.add('desk__object--photo-ready');
     caseNote.classList.toggle('desk__case-note--printed', Boolean(dossier));
     scene = createDeskScene(canvas, newspaper, placeProp, { cover, liner, dossier }, archive);
@@ -505,22 +518,45 @@ async function loadScene() {
     renderBook();
   } catch (error) {
     console.warn('Using the still desk view.', error);
+  } finally {
+    sceneLoading = false;
   }
+}
+
+function removeScene() {
+  scene?.dispose();
+  scene = undefined;
+  delete desk.dataset.renderer;
 }
 
 canvas?.addEventListener('webglcontextlost', event => {
   event.preventDefault();
-  scene?.dispose();
-  scene = undefined;
-  delete desk.dataset.renderer;
-  layoutBook();
-  renderBook();
+  removeScene();
+  if (!phone.matches) {
+    layoutBook();
+    renderBook();
+  }
 });
 canvas?.addEventListener('webglcontextrestored', loadScene);
 
+phone.addEventListener('change', () => {
+  if (phone.matches) {
+    removeScene();
+    bookOrigin = undefined;
+    if (bookFrame) settleBook();
+  } else {
+    layoutBook();
+    renderBook();
+    loadScene();
+  }
+});
+
 new ResizeObserver(() => {
+  if (phone.matches) return;
+  // Refresh projected prop coordinates before measuring the open panel's animation.
+  scene?.resize();
   if (!canAnimate(open)) return;
   layoutBook();
   renderBook();
 }).observe(desk);
-if (canvas) loadScene();
+loadScene();

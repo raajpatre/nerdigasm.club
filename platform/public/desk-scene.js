@@ -336,7 +336,7 @@ export function createDeskScene(canvas, newspaperLink, placeProp, casePhotos, ar
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
     const { travel, hinge, lift } = casePose;
-    // On phones, let the left leaf swing past the edge so the briefing stays legible.
+    // In narrow windows, let the left leaf swing past the edge to make room for the briefing.
     const narrow = Math.min(1, Math.max(0, (700 - canvas.clientWidth) / 240));
     const widePage = (portraitCase ? .89 : 1) * narrow * travel;
     const liftHeight = 28 * lift;
@@ -396,9 +396,6 @@ export function createDeskScene(canvas, newspaperLink, placeProp, casePhotos, ar
     placeProp('briefing', fit(rightLeaf));
   }
 
-  const resize = new ResizeObserver(render);
-  resize.observe(canvas);
-
   if (!casePhotos.dossier) {
     const coverImage = new Image();
     coverImage.onload = () => {
@@ -425,6 +422,7 @@ export function createDeskScene(canvas, newspaperLink, placeProp, casePhotos, ar
   setNewspaper(newspaperLink.querySelector('.desk__gazette-headline').textContent, newspaperLink.querySelector('img'));
 
   return {
+    resize: render,
     setNewspaper,
     setHighlight(prop) {
       highlighted = prop;
@@ -441,7 +439,6 @@ export function createDeskScene(canvas, newspaperLink, placeProp, casePhotos, ar
     },
     dispose() {
       disposed = true;
-      resize.disconnect();
       for (const texture of textures) gl.deleteTexture(texture);
       gl.deleteBuffer(buffer);
       gl.deleteProgram(program);

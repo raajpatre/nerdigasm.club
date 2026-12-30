@@ -18,6 +18,7 @@ textarea {
 .skip-casebook:focus { transform: none; }
 #casebook:focus { outline: none; }
 main [data-exhibit]:target { scroll-margin-top: .65rem; }
+.opening-exhibit-label { display: none; }
 
 .open-theory {
   display: inline-block;
@@ -78,4 +79,24 @@ main [data-exhibit]:target { scroll-margin-top: .65rem; }
   .tools { gap: .25rem; }
   .brand .book { width: 1.5rem; }
   #settings { max-width: calc(100vw - 1.5rem); }
+}
+
+@media (max-width: 36rem) {
+  .brand { min-height: 2.75rem; }
+  .opening-exhibit-label {
+    display: block;
+    margin-bottom: .6rem;
+    padding-bottom: .45rem;
+    border-bottom: 1px solid var(--line);
+    color: var(--ruby);
+    font: 600 .78rem/1.35 ui-monospace, monospace;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  .introduction #exhibit-C01::first-letter {
+    float: none;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+  }
 }

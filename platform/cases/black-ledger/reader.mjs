@@ -29,6 +29,7 @@ export function casebookMarkup() {
     .replace('<a href="#questions">Questions</a>', '<a href="#questions">Detective’s report</a>\n        <a href="/account" data-account-link>Account</a>')
     .replace('src="assets/house.webp"', 'src="/media/black-ledger/cover.webp"')
     .replaceAll('src="assets/', 'src="' + media + 'assets/')
+    .replace('<p data-exhibit="C01">', '<p data-exhibit="C01"><span class="opening-exhibit-label">Exhibit C01</span>')
     .replace(/data-exhibit="([A-Z]\d{2})"/g, 'id="exhibit-$1" data-exhibit="$1"')
     .replace('The registry checks your filed responses each time you open this case. Your private notes stay on this device.',
       'The registry checks submitted statements. Your notes and unfiled responses are private.');

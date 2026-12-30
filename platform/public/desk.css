@@ -2,6 +2,8 @@
   background: #24170e;
 }
 
+.desk__wordmark, .desk__object--newspaper > .desk__account-label, .desk__start { display: none; }
+
 .desk {
   position: relative;
   isolation: isolate;
@@ -862,6 +864,37 @@
 .desk__news-header h2 { font-size: clamp(1.8rem, 3.3vw, 2.9rem); letter-spacing: -.04em; }
 .desk__news-account .account-panel { border-color: #b6a180; }
 
+@media (width > 36rem) and (any-pointer: coarse) {
+  .desk :is(.desk__object, .desk__journal-cover, .desk__return, .desk__actions .button) {
+    touch-action: manipulation;
+  }
+  .desk .desk__return,
+  .desk__case-note .desk__actions .button,
+  .desk__archive-entries .desk__index a { min-height: 2.75rem; }
+  .desk .desk__return { padding-inline: .4rem; }
+  .desk :is(.desk__news-account, .desk__dossier-content) :is(input, textarea, select) {
+    font-size: max(1rem, 1em);
+  }
+}
+
+@media (width > 36rem) and (orientation: portrait) and (any-pointer: coarse) {
+  .desk { background-position: 25% 42%; }
+  .desk[data-renderer='webgl'] .desk__case-note--printed {
+    left: calc(var(--prop-left, 50%) + var(--prop-width, 40%) * .12);
+    top: calc(var(--prop-top, 12%) + var(--prop-height, 76%) * .075);
+    width: calc(var(--prop-width, 40%) * .77);
+    height: calc(var(--prop-height, 76%) * .84);
+    gap: .5rem;
+  }
+  .desk[data-renderer='webgl'] .desk__case-note--printed:not(.desk__case-note--inner-page) {
+    grid-template-rows: 31% minmax(0, 1fr) auto;
+  }
+  .desk[data-renderer='webgl'] .desk__case-content > p:not(.desk__case-issue, .desk__case-genre) {
+    font-size: max(.95rem, 1.55vw);
+  }
+  .desk__case-content .case-tools { margin-top: .6rem; }
+}
+
 @media (max-width: 540px) {
   .desk__newspaper {
     grid-template-columns: minmax(0, 1fr);
@@ -905,4 +938,209 @@
   .desk__case-content .case-tools__link { padding-inline: .35rem; font-size: .9rem; }
   .desk__case-note .desk__actions { gap: .3rem .45rem; }
   .desk__case-note .desk__actions .button { gap: .45rem; padding-inline: .5rem; font-size: .72rem; }
+}
+
+@media (max-width: 36rem) {
+  .desk {
+    --desk-padding: clamp(1rem, 5vw, 1.65rem);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-content: start;
+    gap: clamp(.5rem, 2vw, .9rem);
+    width: 100%;
+    height: auto;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding: 1.15rem var(--desk-padding) 1.5rem;
+    overflow: visible;
+    background:
+      linear-gradient(#24170e45, transparent 29%, #24170e2b 60%, #24170ecd),
+      #372315 url('/static/desk.webp') 23% top / cover;
+  }
+  .desk > .desk__canvas,
+  .desk[data-open]:not([data-open='idle']) > :is(.desk__object, .desk__journal-cover, .desk__slip) {
+    display: none;
+  }
+  .desk__wordmark {
+    display: block;
+    grid-column: 1 / -1;
+    color: #fff1d0;
+    font: 1.5rem/1.2 var(--serif);
+    text-shadow: 0 1px 5px #170a04;
+  }
+  .desk > :is(.desk__object, .desk__journal-cover) {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    transform: none;
+    filter: none;
+  }
+  .desk > :is(.desk__object, .desk__journal-cover):active { translate: 0 2px; }
+  .desk .desk__object--case {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: min(100%, 23rem);
+    min-height: 8rem;
+    margin-block: .65rem .55rem;
+    padding: 0;
+    color: #eedfbe;
+    border: 0;
+    background: #2e1b13;
+    box-shadow: 0 .4rem 1.4rem #170a04a8;
+  }
+  .desk .desk__object--photo { background: transparent; box-shadow: none; }
+  .desk__object--photo > img {
+    display: block;
+    position: static;
+    width: min(83%, 17rem);
+    height: auto;
+    transform: rotate(-4deg);
+    filter: drop-shadow(.4rem .65rem .65rem #170a049c);
+  }
+  .desk__object--photo > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .desk__object--case:not(.desk__object--photo) > span {
+    z-index: 1;
+    opacity: 1;
+    margin-block: .7rem .2rem;
+    padding: .35rem .75rem;
+    border-radius: .1rem;
+    background: #2e1b13;
+    font: 1.24rem/1.05 var(--serif);
+  }
+  .desk__object--case small { font-size: .65rem; }
+  .desk > :is(.desk__object--archive, .desk__object--newspaper, .desk__journal-cover) {
+    display: grid;
+    grid-template-rows: 4.2rem minmax(2.75rem, auto);
+    align-items: end;
+    aspect-ratio: auto;
+    padding: .45rem .2rem 0;
+    border: 1px solid #d6a56d54;
+    border-radius: .2rem;
+    color: #fff0d2;
+    background: #2e1b13ed;
+    box-shadow: 0 .3rem .65rem #170a0478;
+    text-align: center;
+  }
+  .desk__object--archive img {
+    position: static;
+    width: auto;
+    height: 100%;
+    filter: drop-shadow(.15rem .18rem .2rem #170a04);
+    transform: rotate(5deg);
+  }
+  .desk > .desk__journal-cover::before {
+    content: '';
+    width: 100%;
+    height: 100%;
+    background: url('/static/my-journal.webp') center / contain no-repeat;
+    transform: rotate(-6deg);
+  }
+  .desk__gazette {
+    align-self: center;
+    width: min(72%, 4rem);
+    min-height: 0;
+    padding: .25rem;
+    transform: rotate(6deg);
+  }
+  .desk__gazette-masthead, .desk__gazette-headline, .desk__gazette-leaf::after { display: none; }
+  .desk__gazette-leaf { display: block; margin: 0; padding: 0; transform: none; }
+  .desk__object--archive > span,
+  .desk__object--newspaper > .desk__account-label,
+  .desk > .desk__journal-cover > span {
+    display: block;
+    place-self: center;
+    translate: none;
+    opacity: 1;
+    font: 600 .82rem/1.15 var(--sans);
+    text-shadow: none;
+    white-space: normal;
+  }
+  .desk__slip {
+    position: static;
+    grid-column: 1 / -1;
+    width: auto;
+    transform: none;
+  }
+  .desk__return { min-height: 2.75rem; font-size: .86rem; }
+  .desk .desk__journal::backdrop { background: #24170eaa; }
+  .desk :is(.desk__book, .desk__newspaper) {
+    position: relative;
+    grid-column: 1 / -1;
+    inset: auto;
+    translate: none;
+    transform: none;
+    width: 100%;
+    height: auto;
+    aspect-ratio: auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    margin-block: .35rem;
+    border: 1px solid #c6a87c;
+    background: #f0e2c5;
+    box-shadow: 0 .55rem 1.35rem #170a0490;
+    filter: none;
+  }
+  .desk__case-file .desk__book-cover, .desk__case-file .desk__case-turn,
+  .desk__archive-book::before, .desk__archive-book .desk__book-front,
+  .desk__news-leaf::before, .desk__news-leaf::after { display: none; }
+  .desk__case-note, .desk__archive-entries, .desk__news-account { overflow: visible; }
+  .desk__case-note {
+    grid-column: 1;
+    gap: .8rem;
+    padding: 1rem;
+    background: transparent;
+    box-shadow: none;
+    font: 1.19rem/1.35 var(--serif);
+  }
+  .desk__case-art {
+    position: relative;
+    display: block;
+    padding-bottom: .55rem;
+    border-bottom: 1px solid #8b6b455e;
+  }
+  .desk__case-engraving { height: auto; max-height: 9rem; object-fit: cover; object-position: center; }
+  .desk__case-art figcaption { padding-top: .35rem; padding-right: 2rem; }
+  .desk__case-art .desk__case-seal { top: auto; right: 0; bottom: .45rem; width: 2.5rem; }
+  .desk__case-content > h2 { font-size: clamp(2.35rem, 10vw, 3.5rem); }
+  .desk__case-note .desk__case-issue { font-size: .72rem; }
+  .desk__case-note .desk__case-genre { font-size: 1rem; }
+  .desk__start { display: block; margin-top: 1rem; }
+  .desk__start .button { width: 100%; }
+  .desk__case-note .desk__actions .button { display: none; }
+  .desk__case-content .case-tools__link { font-size: 1.05rem; }
+  .desk__case-note .desk__actions { justify-content: flex-start; }
+  .desk__dossier-content { min-width: 0; overflow: visible; padding-inline: 0; }
+  .desk__dossier-content :is(textarea, select) { font-size: max(1rem, 1em); }
+  .desk__archive-book .desk__book-cover, .desk__archive-heading {
+    position: static;
+    transform: none;
+  }
+  .desk__archive-heading {
+    padding: 1rem 1rem 0;
+    background: none;
+    filter: none;
+    text-align: left;
+    place-items: start;
+  }
+  .desk__archive-entries {
+    grid-column: 1;
+    grid-template-rows: auto auto;
+    margin: .8rem 1rem 1rem;
+    opacity: 1;
+  }
+  .desk__archive-entries .desk__index a { min-height: 2.75rem; }
+  .desk__news-front { padding: .8rem 1rem 0; border: 0; background: transparent; }
+  .desk__news-front img { display: none; }
+  .desk__news-leaf { transform: none; }
+  .desk__news-account { opacity: 1; }
+  .desk__news-account input { font-size: 1rem; }
 }

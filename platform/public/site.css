@@ -492,3 +492,12 @@ h1 em { color: var(--red); font-weight: 400; }
   .masthead nav { gap: .7rem; }
   .draft__citations { grid-template-columns: 1fr; }
 }
+
+@media (max-width: 36rem) {
+  .back a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+  .case-file__content { padding: 1.15rem; }
+  .case-file h1 { font-size: clamp(2.8rem, 12vw, 4.6rem); }
+  .case-file__content .teaser { margin-top: .9rem; }
+  .case-file__content .actions > .button { width: 100%; }
+  .case-file__content .actions { row-gap: .1rem; }
+}
