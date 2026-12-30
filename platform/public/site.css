@@ -364,6 +364,15 @@ h1 em { color: var(--red); font-weight: 400; }
   font: inherit;
 }
 .account-panel textarea { resize: vertical; }
+.account-profile__photo { width: 5rem; aspect-ratio: 1; object-fit: cover; border: 1px solid var(--line); }
+.account-profile__photo[hidden] { display: none; }
+.account-profile__details { margin-block: .65rem; }
+.account-profile__details div { margin-block: .35rem; }
+.account-profile__details dt { font-weight: 600; }
+.account-profile__details dd { margin: 0; overflow-wrap: anywhere; }
+.account-profile form { margin-top: .75rem; }
+.account-profile form button { margin-block-start: .55rem; }
+.account-profile [data-profile-status]:empty { display: none; }
 .publish-status, .publication-status { color: var(--muted); font-size: .9rem; }
 .publish-status:not(:empty), .publication-status:not(:empty) { margin-block: .7rem; }
 .theory-preview {

@@ -1,13 +1,7 @@
-'use strict';
-
-async function offerReportFindings() {
-  const panel = document.querySelector('[data-report-import]');
-  if (!panel) return;
-
+export function offerReportFindings(editor, panel, store) {
   let entries;
   try {
-    const store = await draftReady;
-    entries = JSON.parse(store?.get('report'))?.entries;
+    entries = JSON.parse(store.get('report'))?.entries;
   } catch {
     return;
   }
@@ -15,8 +9,8 @@ async function offerReportFindings() {
     typeof entry?.answer === 'string' && entry.answer.trim() &&
     typeof entry.reply === 'string' && entry.reply.trim() && Array.isArray(entry.cites))) return;
 
-  const theory = document.getElementById('theory');
-  const citations = [...document.querySelectorAll('.draft__citations select')];
+  const theory = editor.querySelector('[data-field=theory]');
+  const citations = [...editor.querySelectorAll('.draft__citations select')];
   const validCites = new Set([...citations[0].options].map(option => option.value).filter(Boolean));
   const status = panel.querySelector('[role="status"]');
   const changed = field => field.dispatchEvent(new Event('input', { bubbles: true }));
@@ -76,5 +70,3 @@ async function offerReportFindings() {
   }
   panel.hidden = false;
 }
-
-offerReportFindings();

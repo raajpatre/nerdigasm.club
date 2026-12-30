@@ -45,14 +45,14 @@ test('the platform start link leads to 38 exhibits delivered after a reader sess
   assert.ok((await art.arrayBuffer()).byteLength > 0);
 });
 
-test('the public platform contains neither the staged prompts nor the legacy ending and assessment', async () => {
+test('the public platform keeps the staged prompts, legacy ending, and grading rules private', async () => {
   const { pages, assets } = makeSite();
   const textAssets = [...assets].filter(([name]) => /\.(js|css|html)$/.test(name));
   const publicText = [...pages.values(), ...await Promise.all(textAssets.map(([, url]) => readFile(url, 'utf8')))].join('\n');
   for (const prompt of file.prompts) {
     assert.ok(!publicText.includes(prompt.match(/<p>.*?<\/p>/s)[0]));
   }
-  assert.doesNotMatch(publicText, /fair-play|notice-reason|device-notice|Inspector’s assessment|page\.score/);
+  assert.doesNotMatch(publicText, /fair-play|notice-reason|device-notice|Inspector’s assessment|function deductions|function grade\(/);
   assert.ok(![...assets.keys()].some(name => /_questions|_inquiry|_grading|legacy\.css|offline|portraits\.webp|plates\.webp/i.test(name)));
   assert.match(await readFile(assets.get('/robots.txt'), 'utf8'), /User-agent: GPTBot/);
 });
@@ -65,6 +65,14 @@ test('declared AI clients are denied at the evidence endpoint', async () => {
   }
   assert.equal((await startCasebook(startRequest({ 'Signature-Agent': '"https://chatgpt.com"' }))).status, 403);
   assert.equal((await startCasebook(startRequest({ Origin: 'https://another.example' }))).status, 403);
+});
+
+test('the desk stylesheet uses the same background URL as running previews', async () => {
+  const { assets } = makeSite();
+  const css = await readFile(assets.get('/static/desk.css'), 'utf8');
+  assert.match(css, /url\('\/static\/desk\.webp'\)/);
+  const background = await readFile(assets.get('/static/desk.webp'));
+  assert.deepEqual(background, await readFile(assets.get('/static/desk-journal-corner.webp')));
 });
 
 async function registry(entries, cookie, handler = POST, overrides = {}) {
@@ -106,5 +114,14 @@ test('the platform registry resumes legacy reports and keeps the final clue behi
     assert.equal((await registry([...entries, { ...entry, reply }], cookie)).field, 'record');
     entries.push({ ...entry, challenge: pending.challenge, reply });
   }
-  assert.deepEqual(await registry(entries, cookie), { index: 5, question: null });
+  const complete = await registry(entries, cookie);
+  assert.deepEqual(complete, {
+    index: 5, question: null, attemptId: complete.attemptId, score: { total: 0, questions: [0, 0, 0, 0, 0] }
+  });
+  assert.match(complete.attemptId, /^[a-f0-9]{64}$/);
+  assert.deepEqual(await registry(entries, cookie, POST, { score: { total: 100 } }), complete);
+  const replay = await registry(entries.with(4, {
+    ...entries[4], reply: 'Another witness may independently establish the last recorded observation.'
+  }), cookie);
+  assert.notEqual(replay.attemptId, complete.attemptId);
 });

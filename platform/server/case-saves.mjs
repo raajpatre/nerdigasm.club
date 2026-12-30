@@ -1,4 +1,4 @@
-import { validateRecord } from '../cases/black-ledger/registry.mjs';
+import { gradeAttempt, validateRecord } from '../cases/black-ledger/registry.mjs';
 import { pool } from './db.mjs';
 
 function text(value, max) {
@@ -31,6 +31,29 @@ export async function readSaves(owner, caseId) {
     [owner, caseId]
   );
   return Object.fromEntries(rows.map(({ field, value, revision }) => [field, { value, revision }]));
+}
+
+export async function readAttempts(owner, caseId, saves) {
+  const { rows } = await pool.query(
+    'SELECT id, score, report, notes, filed_at AS "filedAt" FROM rj_case_attempts WHERE reader_id = $1 AND case_id = $2',
+    [owner, caseId]
+  );
+  const savedReport = saves.report?.value;
+  if (caseId === 'case-001' && savedReport) {
+    const previous = gradeAttempt(JSON.parse(savedReport));
+    if (previous && !rows.some(attempt => attempt.id === previous.id)) {
+      rows.push({ ...previous, notes: saves.notes?.value ?? '', filedAt: null });
+    }
+  }
+  return rows;
+}
+
+export async function recordAttempt(owner, caseId, { id, score, report }, notes, filedAt) {
+  await pool.query(
+    'INSERT INTO rj_case_attempts (reader_id, case_id, id, score, report, notes, filed_at) '
+      + 'VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::timestamptz, now())) ON CONFLICT DO NOTHING',
+    [owner, caseId, id, JSON.stringify(score), JSON.stringify(report), notes, filedAt]
+  );
 }
 
 export async function writeSave(owner, caseId, field, value, revision) {

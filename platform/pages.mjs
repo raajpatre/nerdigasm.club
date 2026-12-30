@@ -1,4 +1,5 @@
 import { casePath, coverPath, issueNumber } from './catalogue.mjs';
+import { deskTheoryPath } from './routes.mjs';
 
 const site = 'RJ Mysteries';
 const description = 'A weekly publication of handcrafted murder mysteries. Read the evidence, follow your suspicions, and make your case.';
@@ -30,7 +31,7 @@ function illustration(entry, eager = false) {
   </figure>`;
 }
 
-function frame(body, { config, path, section, title, entry, unlisted = false }) {
+function frame(body, { config, path, section, title, entry, unlisted = false, desk = false }) {
   const pageTitle = title ? title + ' | ' + site : site + ' | Weekly Murder Mysteries';
   const shareTitle = entry ? issue(entry) + ' · ' + entry.title + ' | ' + site : pageTitle;
   const summary = entry?.teaser ?? description;
@@ -41,7 +42,7 @@ function frame(body, { config, path, section, title, entry, unlisted = false }) 
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5efe3">
+  <meta name="theme-color" content="${desk ? '#24170e' : '#f5efe3'}">
   <title>${escape(pageTitle)}</title>
   <meta name="description" content="${escape(summary)}">
   <link rel="canonical" href="${escape(canonical)}">
@@ -63,9 +64,9 @@ function frame(body, { config, path, section, title, entry, unlisted = false }) 
   <link rel="icon" href="/favicon.png" type="image/png">
   <link rel="preload" href="/static/Garamond-Regular.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/static/site.css">
-</head>
-<body>
-  <a class="skip-link" href="#main">Skip to content</a>
+${desk ? '  <link rel="stylesheet" href="/static/desk.css">\n' : ''}</head>
+<body${desk ? ' class="desk-page"' : ''}>
+${desk ? `  <main id="main">${body}</main>` : `  <a class="skip-link" href="#main">Skip to content</a>
   <header class="masthead">
     <div class="wrap masthead__inner">
       <a class="wordmark" href="/"><span class="monogram" aria-hidden="true">RJ</span><span>RJ Mysteries</span></a>
@@ -82,35 +83,126 @@ function frame(body, { config, path, section, title, entry, unlisted = false }) 
       <a href="/" class="footer__brand">RJ Mysteries</a>
       <a href="/archive">Case archive <span aria-hidden="true">↗</span></a>
     </div>
-  </footer>
+  </footer>`}
 </body>
 </html>
 `;
 }
 
 export function home(entries, config) {
-  const latest = entries[0];
+  const [latest, ...pastCases] = entries;
+  const masthead = 'The Ballygunge Gazette';
+  const headline = 'New Detective in town';
+  const photographed = latest?.slug === 'black-ledger';
+  const journalCases = entries.map(entry => ({
+    id: entry.id, title: entry.title, issue: issueNumber(entry), reader: entry.reader.url, path: casePath(entry)
+  }));
   return frame(`
-    <section class="introduction">
-      <p class="kicker ruled">A weekly murder mystery</p>
-      <h1>The case is <em>yours.</em></h1>
-      <p class="lede">Read the evidence, follow your suspicions, and make your case.</p>
+    <section class="desk" data-desk aria-labelledby="desk-title">
+      <h1 class="visually-hidden" id="desk-title">RJ Mysteries · The detective’s desk</h1>
+      ${latest ? `<canvas class="desk__canvas" aria-hidden="true" data-cover="${coverPath(latest)}" data-title="${escape(latest.title)}" data-issue="${issue(latest)}" data-setting="${escape(latest.setting)}"${photographed ? ' data-liner="/static/black-ledger-liner.webp" data-dossier="/static/black-ledger-dossier.webp"' : ''}></canvas>
+      <a class="desk__object desk__object--case${photographed ? ' desk__object--photo' : ''}" href="${casePath(latest)}" data-prop="case">
+        ${photographed ? '<img src="/static/black-ledger-folder.webp" alt="">' : ''}
+        <span><small>Latest case · ${issue(latest)}</small>${escape(latest.title)}</span>
+      </a>` : '<p class="desk__slip">The first case is coming soon.</p>'}
+      <a class="desk__object desk__object--archive" href="/archive" data-prop="archive">
+        <img src="/static/archive-ledger.webp" alt="" width="675" height="900">
+        <span>Case archive</span>
+      </a>
+      <a class="desk__object desk__object--newspaper" href="/account" data-prop="newspaper" aria-label="${headline}. Open account">
+        <span class="desk__gazette" aria-hidden="true">
+          <span class="desk__gazette-masthead">${masthead}</span>
+          <span class="desk__gazette-leaf">
+            <span class="desk__gazette-headline">${headline}</span>
+            <img src="/static/mystery-figure.webp" alt="" width="384" height="256">
+          </span>
+        </span>
+      </a>
+      <button class="desk__journal-cover" type="button" data-journal-open aria-haspopup="dialog" aria-controls="desk-journal">
+        <span>My Journal</span>
+      </button>
+      <dialog class="desk__journal" id="desk-journal" aria-labelledby="desk-journal-title" data-cases="${escape(JSON.stringify(journalCases))}">
+        <div class="journal-spread" data-journal-spread>
+          <section class="journal-index" aria-label="Case list">
+            <h2 id="desk-journal-title">My Journal</h2>
+            <p data-journal-status role="status"></p>
+            <ol class="journal-cases" data-journal-cases></ol>
+          </section>
+          <section class="journal-page" aria-label="Case entry">
+            <button class="desk__return journal-back" type="button" data-journal-back>Back to cases</button>
+            <div data-journal-page></div>
+          </section>
+          <form method="dialog" class="journal-close">
+            <button class="desk__return" type="submit">Close journal</button>
+          </form>
+        </div>
+      </dialog>
+      ${latest ? `<section class="desk__book desk__case-file${photographed ? ' desk__case-file--photo' : ''}" id="desk-case" data-desk-panel="case" aria-labelledby="desk-case-title" hidden>
+        <div class="desk__book-cover" aria-hidden="true">
+          <div class="desk__book-front"><span>${escape(latest.title)}</span></div>
+          <div class="desk__book-liner"></div>
+        </div>
+        <div class="desk__case-note">
+          <div class="desk__case-briefing" data-case-briefing>
+            ${photographed ? `<figure class="desk__case-art">
+              <img class="desk__case-engraving" src="${coverPath(latest)}" alt="${escape(latest.cover.alt)}" width="${latest.cover.width}" height="${latest.cover.height}">
+              <figcaption>${escape(latest.cover.caption)}</figcaption>
+              <img class="desk__case-seal" src="/media/black-ledger/reader/assets/seal.webp" alt="" width="320" height="320">
+            </figure>` : ''}
+            <div class="desk__case-content">
+              <p class="desk__case-issue">${issue(latest)} · ${escape(latest.setting)}</p>
+              <h2 id="desk-case-title">${escape(latest.title)}</h2>
+              <p class="desk__case-genre">${escape(latest.genre)}</p>
+              <p>${escape(latest.teaser)}</p>
+              ${caseTools(latest, { includeEvidence: false })}
+            </div>
+            <div class="desk__actions">
+              <button class="desk__return" type="button" data-close-desk>Back to desk</button>
+              ${button('Investigate', casePath(latest))}
+            </div>
+          </div>
+          ${dossierPage('theory', 'Draft a theory', `
+            <div data-theory-editor data-desk-theory-editor>
+              ${theoryEditor(latest, deskTheoryPath)}
+            </div>`)}
+          ${dossierPage('discussion', 'Case discussion', `
+            <div class="discussion" ${discussionAttributes(latest)} data-desk-discussion>
+              ${discussionContent(latest, { desk: true })}
+            </div>`)}
+        </div>
+        <div class="desk__case-turn" data-case-turn aria-hidden="true" hidden></div>
+      </section>` : ''}
+      <section class="desk__book desk__archive-book" id="desk-archive" data-desk-panel="archive" aria-labelledby="desk-archive-title" hidden>
+        <div class="desk__book-cover">
+          <div class="desk__book-front" aria-hidden="true"></div>
+          <header class="desk__book-liner desk__archive-heading">
+            <h2 id="desk-archive-title">Case archive</h2>
+          </header>
+        </div>
+        <div class="desk__archive-entries">
+          ${pastCases.length ? `<ol class="desk__index">${pastCases.map(entry => `<li><a href="${casePath(entry)}"><small>${issueNumber(entry)}</small>${escape(entry.title)} <span aria-hidden="true">↗</span></a></li>`).join('')}</ol>` : '<p>Past cases will appear here when a new case is published.</p>'}
+          <button class="desk__return" type="button" data-close-desk>Back to desk</button>
+        </div>
+      </section>
+      <section class="desk__newspaper" id="desk-account" data-desk-panel="newspaper" aria-labelledby="desk-account-title" hidden>
+        <div class="desk__news-front">
+          <p class="desk__news-masthead">${masthead}</p>
+          <p class="desk__news-headline" data-gazette-headline>${headline}</p>
+          <img src="/static/mystery-figure.webp" alt="A silhouetted figure in a hat and overcoat" width="384" height="256">
+        </div>
+        <div class="desk__news-leaf">
+          <div class="desk__news-account account-screen" data-account-screen data-desk-account>
+            <header class="desk__news-header">
+              <h2 id="desk-account-title">Your account</h2>
+              <button class="desk__return" type="button" data-close-desk>Fold newspaper</button>
+            </header>
+            ${accountControls({ desk: true })}
+          </div>
+        </div>
+      </section>
     </section>
-    ${latest ? `<section class="feature" aria-labelledby="feature-title">
-      <div class="feature__content">
-        <p class="kicker feature__issue"><span class="issue-dot"></span> Latest issue <span aria-hidden="true">/</span> ${issue(latest)}</p>
-        <h2 id="feature-title">${escape(latest.title)}</h2>
-        <p class="kicker setting">${escape(latest.setting)} <span aria-hidden="true">·</span> ${escape(latest.genre)}</p>
-        <p class="teaser">${escape(latest.teaser)}</p>
-        ${button('Open case file', casePath(latest))}
-        <p class="credit">${credit(latest)}</p>
-      </div>
-      <div class="feature__art">${illustration(latest, true)}</div>
-    </section>` : '<p class="empty">The first case is coming soon.</p>'}
-    <section class="archive-link" aria-labelledby="archive-title">
-      <h2 id="archive-title">The case archive</h2>
-      ${button('Browse all cases', '/archive', true)}
-    </section>`, { config, path: '/', section: 'home', entry: latest });
+    <script src="/static/account-store.js" defer></script>
+    <script type="module" src="/static/desk.js"></script>`, { config, path: '/', section: 'home', entry: latest, desk: true });
 }
 
 export function archive(entries, config) {
@@ -118,7 +210,7 @@ export function archive(entries, config) {
     <header class="introduction introduction--left">
       <p class="kicker">RJ Mysteries</p>
       <h1>Case archive</h1>
-      <p class="lede">Every published mystery, newest first.</p>
+      <p class="lede">Past cases, newest first.</p>
     </header>
     ${entries.length ? `<ol class="archive-grid">${entries.map(entry => `
       <li>
@@ -131,7 +223,7 @@ export function archive(entries, config) {
             <p class="credit">${credit(entry)}</p>
           </div>
         </article>
-      </li>`).join('')}</ol>` : '<p class="empty">The first case is coming soon.</p>'}`,
+      </li>`).join('')}</ol>` : '<p class="empty">Past cases will appear here when a new case is published.</p>'}`,
     { config, path: '/archive', section: 'archive', title: 'Case archive' });
 }
 
@@ -159,10 +251,36 @@ function caseBack(href = '/archive', label = 'Case archive') {
   return `<p class="back"><a href="${href}"><span aria-hidden="true">←</span> ${label}</a></p>`;
 }
 
+function dossierPage(page, title, content) {
+  return `<section class="desk__dossier-page" data-case-page="${page}" aria-labelledby="desk-${page}-title" hidden>
+    <header class="desk__dossier-header">
+      <button class="desk__return" type="button" data-return-to-briefing>← Case briefing</button>
+      <h2 id="desk-${page}-title" tabindex="-1">${title}</h2>
+    </header>
+    <div class="desk__dossier-content">${content}</div>
+  </section>`;
+}
+
+function caseTools(entry, { includeEvidence = true } = {}) {
+  const path = casePath(entry);
+  const { reader } = entry;
+  const count = reader.exhibits.reduce((total, group) => total + group.ids.length, 0);
+  return `<section class="case-tools" aria-label="Investigation tools">
+      ${includeEvidence && reader.url ? `<details class="exhibits">
+        <summary><span>Evidence index</span><span class="kicker">${count} exhibits</span></summary>
+        <div class="exhibits__groups">${reader.exhibits.map(group => `<div>
+          <h2>${escape(group.label)}</h2>
+          <ul>${group.ids.map(id => `<li><a href="${escape(exhibitLink(reader, 'exhibit-' + id))}" aria-label="Exhibit ${escape(id)}">${escape(id)}</a></li>`).join('')}</ul>
+        </div>`).join('')}</div>
+      </details>` : ''}
+      <a class="case-tools__link" href="${path}/theory"${includeEvidence ? '' : ' data-turn-to="theory"'}>Draft a theory <span aria-hidden="true">→</span></a>
+      <a class="case-tools__link" href="${path}/discussion"${includeEvidence ? '' : ' data-turn-to="discussion"'}>Case discussion <span aria-hidden="true">→</span></a>
+    </section>`;
+}
+
 export function caseLanding(entry, config) {
   const path = casePath(entry);
   const { reader } = entry;
-  const count = reader.exhibits.flatMap(group => group.ids).length;
   return frame(`
     ${caseBack()}
     <article class="case-file">
@@ -180,41 +298,26 @@ export function caseLanding(entry, config) {
       </div>
       <div class="case-file__art">${illustration(entry, true)}</div>
     </article>
-    <section class="case-tools" aria-label="Investigation tools">
-      ${reader.url ? `<details class="exhibits">
-        <summary><span>Evidence index</span><span class="kicker">${count} exhibits</span></summary>
-        <div class="exhibits__groups">${reader.exhibits.map(group => `<div>
-          <h2>${escape(group.label)}</h2>
-          <ul>${group.ids.map(id => `<li><a href="${escape(exhibitLink(reader, 'exhibit-' + id))}" aria-label="Exhibit ${escape(id)}">${escape(id)}</a></li>`).join('')}</ul>
-        </div>`).join('')}</div>
-      </details>` : ''}
-      <a class="case-tools__link" href="${path}/theory">Draft a theory <span aria-hidden="true">→</span></a>
-      <a class="case-tools__link" href="${path}/discussion">Case discussion <span aria-hidden="true">→</span></a>
-    </section>
+    ${caseTools(entry)}
     <script src="/static/site.js" defer></script>`, { config, path, title: entry.title, entry });
 }
 
-export function theory(entry, config) {
+function theoryEditor(entry, returnPath) {
   const path = casePath(entry);
   const options = entry.reader.exhibits.map(group => `<optgroup label="${escape(group.label)}">
     ${group.ids.map(id => `<option>${escape(id)}</option>`).join('')}
   </optgroup>`).join('');
-  return frame(`
-    ${caseBack(path, escape(entry.title))}
-    <section class="reading-column">
-      <header class="introduction introduction--left">
-        <p class="kicker">${issue(entry)} <span aria-hidden="true">/</span> ${escape(entry.title)}</p>
-        <h1>Draft a theory</h1>
-        <p class="lede">Develop your theory and keep it private while you work.</p>
-      </header>
-      <p class="draft-account"><a href="/account?next=${path}/theory" data-account-link>Save across devices</a></p>
+  const accountPath = '/account?next=' + encodeURIComponent(returnPath ?? path + '/theory');
+  return `<p class="draft-account"><a href="${accountPath}" data-account-link${returnPath ? ` data-account-return="${escape(returnPath)}"` : ''}>Save across devices</a></p>
+      <p class="draft-account" role="status" data-theory-loading>Opening your draft…</p>
+      ${returnPath ? '<button class="text-button draft-account" type="button" data-restore-theory hidden>Use the draft from before sign-in</button>' : ''}
       <div class="sync-notice" data-sync hidden>
         <p role="status" data-sync-status></p>
         <button class="text-button" type="button" data-sync-retry hidden>Retry sync</button>
         <button class="text-button" type="button" data-sync-reload hidden>Use account version</button>
       </div>
       <noscript><p>Enable JavaScript to save a draft in this browser.</p></noscript>
-      ${entry.reader.draftImport ? `<details class="report-import" data-report-import hidden>
+      ${entry.reader.draftImport ? `<details class="report-import" data-report-import="${escape(entry.reader.draftImport)}" hidden>
         <summary>Bring in findings from your sealed report</summary>
         <a href="${escape(entry.reader.url)}#questions">Review sealed report</a>
         <ol data-findings></ol>
@@ -228,7 +331,7 @@ export function theory(entry, config) {
           <div class="draft__citations">${[1, 2].map(number => `<div>
             <label for="citation-${number}">Exhibit ${number}</label>
             <select id="citation-${number}" data-field="exhibit${number}" required>
-              <option value="">Select an exhibit</option>${options}
+              <option value="">${returnPath ? 'Choose…' : 'Select an exhibit'}</option>${options}
             </select>
           </div>`).join('')}</div>
           <label for="challenge">Which clue challenges your theory?</label>
@@ -249,29 +352,52 @@ export function theory(entry, config) {
           <a class="button" href="/account" data-publish-sign-in hidden>Sign in to publish <span aria-hidden="true">→</span></a>
           <button class="button button--outline" type="button" data-edit-theory autofocus>Edit theory</button>
         </div>
-      </dialog>
+      </dialog>`;
+}
+
+export function theory(entry, config) {
+  const path = casePath(entry);
+  return frame(`
+    ${caseBack(path, escape(entry.title))}
+    <section class="reading-column" data-theory-editor>
+      <header class="introduction introduction--left">
+        <p class="kicker">${issue(entry)} <span aria-hidden="true">/</span> ${escape(entry.title)}</p>
+        <h1>Draft a theory</h1>
+        <p class="lede">Develop your theory and keep it private while you work.</p>
+      </header>
+      ${theoryEditor(entry)}
     </section>
     <script src="/static/account-store.js" defer></script>
-    <script src="/static/site.js" defer></script>
-    ${entry.reader.draftImport ? `<script src="${escape(entry.reader.draftImport)}" defer></script>` : ''}
     <script type="module" src="/static/theory-publish.js"></script>`,
     { config, path: path + '/theory', title: 'Draft a theory', entry, unlisted: true });
 }
 
-export function accountPage(config) {
-  return frame(`
-    <section class="reading-column account-screen" data-account-screen>
-      <header class="introduction introduction--left">
-        <p class="kicker">RJ Mysteries</p>
-        <h1>Your account</h1>
-        <p class="lede">Resume your case, notes, and theory draft on another device.</p>
-      </header>
-      <div class="account-actions">
+function accountControls({ desk = false } = {}) {
+  return `<div class="account-actions">
         <button type="button" class="button" data-sign-in hidden>Continue with Google <span aria-hidden="true">→</span></button>
         <button type="button" class="button button--outline" data-sign-out hidden>Sign out</button>
-        <a href="/" class="button button--outline" data-return>Continue reading <span aria-hidden="true">→</span></a>
+        ${desk ? '' : '<a href="/" class="button button--outline" data-return>Continue reading <span aria-hidden="true">→</span></a>'}
       </div>
       <p class="account-status" role="status" data-account-status></p>
+      <div class="account-panel account-profile" data-profile hidden>
+        <img class="account-profile__photo" data-profile-photo alt="Profile photo" width="80" height="80" hidden>
+        <dl class="account-profile__details">
+          <div><dt>Name</dt><dd data-profile-name></dd></div>
+          <div><dt>Email</dt><dd data-profile-email></dd></div>
+          <div><dt>Cases solved</dt><dd data-profile-cases></dd></div>
+        </dl>
+        <form data-profile-form>
+          <label>Date of birth <input type="date" name="birthDate" autocomplete="bday"></label>
+          <label>Short bio <textarea name="bio" rows="3" maxlength="280"></textarea></label>
+          <button class="button button--outline" type="submit">Save profile</button>
+        </form>
+        <form data-avatar-form hidden>
+          <label>Profile photo <input type="file" name="picture" accept="image/jpeg,image/png,image/webp" required></label>
+          <button class="button button--outline" type="submit">Upload photo</button>
+        </form>
+        <p data-avatar-unavailable hidden>Profile photo uploads are unavailable here.</p>
+        <p role="status" data-profile-status></p>
+      </div>
       <div class="account-actions" data-resume hidden>
         <a href="/cases/black-ledger/read#questions">Resume Black Ledger</a>
         <a href="/cases/black-ledger/theory">Open your theory draft</a>
@@ -295,29 +421,38 @@ export function accountPage(config) {
         </div>
         <p>In the system browser, sign in, reopen this panel, paste the save text, and choose <strong>Import pasted saves</strong>.</p>
       </details>
-      <noscript><p>Enable JavaScript to sign in. You can still open the casebook as a guest.</p></noscript>
+      <noscript><p>Enable JavaScript to sign in. You can still open the casebook as a guest.</p></noscript>`;
+}
+
+export function accountPage(config) {
+  return frame(`
+    <section class="reading-column account-screen" data-account-screen>
+      <header class="introduction introduction--left">
+        <p class="kicker">RJ Mysteries</p>
+        <h1>Your account</h1>
+        <p class="lede">Resume your case, notes, and theory draft on another device.</p>
+      </header>
+      ${accountControls()}
     </section>
     <script src="/static/account-store.js" defer></script>
     <script type="module" src="/static/account-screen.js"></script>`,
   { config, path: '/account', section: 'account', title: 'Your account', unlisted: true });
 }
 
-export function discussion(entry, config) {
+function discussionAttributes(entry) {
+  return `data-discussion="${escape(entry.id)}" data-case-path="${casePath(entry)}" data-reader="${escape(entry.reader.url || '')}"`;
+}
+
+function discussionContent(entry, { desk = false } = {}) {
   const path = casePath(entry);
   const caseExhibits = entry.reader.exhibits.flatMap(group => group.ids);
   const options = caseExhibits.map(id => `<option>${escape(id)}</option>`).join('');
-  return frame(`
-    ${caseBack(path, escape(entry.title))}
-    <section class="reading-column discussion" data-discussion="${escape(entry.id)}" data-case-path="${path}" data-reader="${escape(entry.reader.url || '')}">
-      <header class="introduction introduction--left">
-        <p class="kicker">${issue(entry)} <span aria-hidden="true">/</span> ${escape(entry.title)}</p>
-        <h1>Case discussion</h1>
-      </header>
-      <div class="spoiler-gate" data-spoiler-gate>
-        <h2>Spoilers ahead</h2>
+  const gateHeading = desk ? 'h3' : 'h2';
+  return `<div class="spoiler-gate" data-spoiler-gate>
+        <${gateHeading}>Spoilers ahead</${gateHeading}>
         <p>Publish your opening theory to unlock discussion for this case.</p>
         <div class="actions">
-          ${button('Draft a theory', path + '/theory')}
+          <a class="button" href="${path}/theory"${desk ? ' data-turn-to="theory"' : ''}>Draft a theory<span aria-hidden="true">→</span></a>
           ${button('Investigate the case', path, true)}
         </div>
       </div>
@@ -330,7 +465,7 @@ export function discussion(entry, config) {
         <textarea id="reply-body" rows="4" maxlength="4000" required></textarea>
         <div class="draft__citations">${[1, 2].map(number => `<div>
           <label for="reply-exhibit-${number}">Exhibit ${number} (optional)</label>
-          <select id="reply-exhibit-${number}" data-reply-exhibit><option value="">Select an exhibit</option>${options}</select>
+          <select id="reply-exhibit-${number}" data-reply-exhibit><option value="">${desk ? 'Choose…' : 'Select an exhibit'}</option>${options}</select>
         </div>`).join('')}</div>
         <button class="button" type="submit">Post reply</button>
         <p role="status" data-reply-status></p>
@@ -356,7 +491,19 @@ export function discussion(entry, config) {
             <button class="button button--outline" type="button" data-cancel-report>Cancel</button>
           </div>
         </form>
-      </dialog>
+      </dialog>`;
+}
+
+export function discussion(entry, config) {
+  const path = casePath(entry);
+  return frame(`
+    ${caseBack(path, escape(entry.title))}
+    <section class="reading-column discussion" ${discussionAttributes(entry)}>
+      <header class="introduction introduction--left">
+        <p class="kicker">${issue(entry)} <span aria-hidden="true">/</span> ${escape(entry.title)}</p>
+        <h1>Case discussion</h1>
+      </header>
+      ${discussionContent(entry)}
     </section>
     <script type="module" src="/static/discussion-screen.js"></script>`,
   { config, path: path + '/discussion', title: 'Case discussion', entry, unlisted: true });

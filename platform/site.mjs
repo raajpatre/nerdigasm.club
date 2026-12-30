@@ -16,7 +16,7 @@ export function makeSite() {
 
   const pages = new Map([
     ['/', home(entries, config)],
-    ['/archive', archive(entries, config)],
+    ['/archive', archive(entries.slice(1), config)],
     ['/account', accountPage(config)],
     ['/404', notFound(config)]
   ]);
@@ -25,6 +25,19 @@ export function makeSite() {
     ['/favicon.png', new URL('./public/favicon.png', import.meta.url)],
     ['/static/site.css', new URL('./public/site.css', import.meta.url)],
     ['/static/site.js', new URL('./public/site.js', import.meta.url)],
+    ['/static/desk.css', new URL('./public/desk.css', import.meta.url)],
+    ['/static/desk.js', new URL('./public/desk.js', import.meta.url)],
+    ['/static/desk-scene.js', new URL('./public/desk-scene.js', import.meta.url)],
+    ['/static/journal.js', new URL('./public/journal.js', import.meta.url)],
+    ['/static/my-journal.webp', new URL('./public/my-journal.webp', import.meta.url)],
+    ['/static/desk.webp', new URL('./public/desk-journal-corner.webp', import.meta.url)],
+    ['/static/desk-journal-corner.webp', new URL('./public/desk-journal-corner.webp', import.meta.url)],
+    ['/static/archive-ledger.webp', new URL('./public/archive-ledger-low-label.webp', import.meta.url)],
+    ['/static/archive-spread.webp', new URL('./public/archive-spread.webp', import.meta.url)],
+    ['/static/black-ledger-folder.webp', new URL('./public/black-ledger-folder-rectangular.webp', import.meta.url)],
+    ['/static/black-ledger-liner.webp', new URL('./public/black-ledger-liner-rectangular.webp', import.meta.url)],
+    ['/static/black-ledger-dossier.webp', new URL('./public/black-ledger-dossier-paper.webp', import.meta.url)],
+    ['/static/mystery-figure.webp', new URL('./public/mystery-figure.webp', import.meta.url)],
     ['/static/account-store.js', new URL('./public/account-store.js', import.meta.url)],
     ['/static/account-screen.js', new URL('./public/account-screen.js', import.meta.url)],
     ['/static/routes.js', new URL('./routes.mjs', import.meta.url)],

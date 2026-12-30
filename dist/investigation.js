@@ -1,7 +1,8 @@
 'use strict';
 
 function startInvestigation(load, save, {
-  consultRegistry, complete, readerNumber, finalAction = 'Seal final report', savedMessage = 'Your report is saved in this browser.'
+  consultRegistry, complete, readerNumber, newReportNumber = readerNumber,
+  finalAction = 'Seal final report', savedMessage = 'Your report is saved in this browser.'
 }) {
   const byId = id => document.getElementById(id);
   const create = (tag, text) => {
@@ -27,7 +28,7 @@ function startInvestigation(load, save, {
   try { state = JSON.parse(stored); } catch {}
   if (!state || !/^[A-F0-9]{10}$/.test(state.number) || !Array.isArray(state.entries)) {
     const bytes = crypto.getRandomValues(new Uint8Array(5));
-    const number = readerNumber ?? Array.from(bytes, n => n.toString(16).padStart(2, '0')).join('').toUpperCase();
+    const number = newReportNumber ?? Array.from(bytes, n => n.toString(16).padStart(2, '0')).join('').toUpperCase();
     state = { number, entries: [], draft: {} };
   }
   const { number, entries } = state;
@@ -166,7 +167,7 @@ function startInvestigation(load, save, {
       seal.src = document.querySelector('.wax').src;
       seal.alt = '';
       question.replaceChildren(seal, create('h2', 'Report sealed'));
-      if (complete({ page, question, archive, justSealed: moveFocus, saved })) return;
+      if (complete({ page, question, archive, justSealed: moveFocus, saved, record: { number, entries } })) return;
     } else {
       // Only the typeset prompt comes from the registry. All detective-supplied
       // material, including restored reports, is rendered as text.

@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import * as oidc from 'openid-client';
-import { safeReturnPath } from '../routes.mjs';
+import { deskAccountPath, safeReturnPath } from '../routes.mjs';
 import { pool } from './db.mjs';
 
 const googleIssuer = new URL('https://accounts.google.com');
@@ -65,7 +65,7 @@ export async function beginSignIn(next) {
   const verifier = oidc.randomPKCECodeVerifier();
   const challenge = await oidc.calculatePKCECodeChallenge(verifier);
   const url = oidc.buildAuthorizationUrl(config, {
-    response_type: 'code', scope: 'openid', redirect_uri: callbackUrl().href,
+    response_type: 'code', scope: 'openid profile email', redirect_uri: callbackUrl().href,
     state, nonce, code_challenge: challenge, code_challenge_method: 'S256'
   });
   await pool.query('DELETE FROM rj_sign_ins WHERE expires_at <= now()');
@@ -96,7 +96,7 @@ export async function signOut(request) {
 export async function finishSignIn(request) {
   if (!authEnabled) return json({ error: 'Google sign-in is unavailable.' }, 503);
 
-  const back = new URL('/account', origin);
+  let back = new URL('/account', origin);
   const headers = new Headers({
     'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer'
   });
@@ -113,18 +113,23 @@ export async function finishSignIn(request) {
       [key(browser), state]
     );
     if (!flow) throw new Error('Sign-in expired');
-    back.searchParams.set('next', flow.destination);
+    if (flow.destination === deskAccountPath) back = new URL(deskAccountPath, origin);
+    else back.searchParams.set('next', flow.destination);
     const config = await provider();
     const verified = await oidc.authorizationCodeGrant(config, url, {
       expectedState: flow.state, expectedNonce: flow.nonce, pkceCodeVerifier: flow.verifier
     });
-    const subject = verified.claims()?.sub;
+    const claims = verified.claims();
+    const subject = claims?.sub;
     if (typeof subject !== 'string' || !subject) throw new Error('Missing Google identity');
+    const name = typeof claims.name === 'string' ? claims.name.trim().slice(0, 120) || null : null;
+    const email = claims.email_verified === true && typeof claims.email === 'string' ? claims.email : null;
     const id = randomUUID();
     const { rows: [reader] } = await pool.query(
-      'INSERT INTO rj_readers (id, google_subject, display_name) VALUES ($1, $2, $3) '
-        + 'ON CONFLICT (google_subject) DO UPDATE SET google_subject = EXCLUDED.google_subject RETURNING id',
-      [id, subject, 'Detective ' + id.slice(0, 8)]
+      'INSERT INTO rj_readers (id, google_subject, display_name, google_name, email) VALUES ($1, $2, $3, $4, $5) '
+        + 'ON CONFLICT (google_subject) DO UPDATE SET '
+        + 'google_name = COALESCE(EXCLUDED.google_name, rj_readers.google_name), email = EXCLUDED.email RETURNING id',
+      [id, subject, 'Detective ' + id.slice(0, 8), name, email]
     );
     const session = token();
     await pool.query('DELETE FROM rj_sessions WHERE expires_at <= now()');
