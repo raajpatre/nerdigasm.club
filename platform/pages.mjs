@@ -91,7 +91,7 @@ ${desk ? `  <main id="main">${body}</main>` : `  <a class="skip-link" href="#mai
 
 export function home(entries, config) {
   const [latest, ...pastCases] = entries;
-  const masthead = 'The Ballygunge Gazette';
+  const masthead = 'The Nerdigasm Times';
   const headline = 'New Detective in town';
   const photographed = latest?.slug === 'black-ledger';
   const journalCases = entries.map(entry => ({
